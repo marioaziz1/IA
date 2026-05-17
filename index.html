@@ -1,0 +1,1858 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/>
+<title>IMPACT REGION — نظام إدارة المناطق</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=Tajawal:wght@300;400;500;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ═══════════════════════════════════════════════════════
+   IMPACT REGION — Firebase-Powered Enterprise Platform
+   ═══════════════════════════════════════════════════════ */
+:root{
+  --bg-void:#060810;--bg-deep:#0b0d14;--bg-surface:#101320;
+  --bg-card:#141828;--bg-card2:#1a1f35;--bg-glass:rgba(20,24,40,0.85);--bg-input:#0e1120;
+  --accent:#3b7ff5;--accent2:#7c4dff;--accent3:#00d4aa;--accent4:#f5a623;
+  --red:#f54b4b;--green:#00d4aa;
+  --glow-blue:rgba(59,127,245,0.18);--glow-purple:rgba(124,77,255,0.15);--glow-teal:rgba(0,212,170,0.15);
+  --border:rgba(59,127,245,0.12);--border2:rgba(255,255,255,0.06);--border3:rgba(255,255,255,0.03);
+  --text-1:#e8ecff;--text-2:#8892b0;--text-3:#4a5278;--text-4:#2a3050;
+  --sidebar-w:72px;--sidebar-exp:240px;
+  --font-ar:'Cairo',sans-serif;--font-disp:'Tajawal',sans-serif;--font-mono:'Space Mono',monospace;
+  --r-sm:8px;--r:12px;--r-lg:16px;--r-xl:20px;--r-2xl:28px;
+  --ease:cubic-bezier(0.4,0,0.2,1);--ease-out:cubic-bezier(0,0,0.2,1);--t:0.22s;--t-slow:0.45s;
+  --shadow-card:0 4px 30px rgba(0,0,0,0.5),0 0 0 1px var(--border3);
+  --shadow-float:0 8px 60px rgba(0,0,0,0.7),0 0 0 1px var(--border);
+  --mob-nav-h:62px;--safe-bottom:env(safe-area-inset-bottom,0px);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{font-size:15px;scroll-behavior:smooth;-webkit-tap-highlight-color:transparent;}
+body{font-family:var(--font-ar);background:var(--bg-void);color:var(--text-1);min-height:100vh;overflow-x:hidden;direction:rtl;}
+::selection{background:rgba(59,127,245,0.3);color:#fff;}
+a{text-decoration:none;color:inherit;}
+button{cursor:pointer;border:none;background:none;font-family:inherit;font-size:inherit;touch-action:manipulation;}
+input,select,textarea{
+  font-family:var(--font-ar);color:var(--text-1);background:var(--bg-input);
+  border:1px solid var(--border);border-radius:var(--r-sm);
+  padding:11px 14px;width:100%;outline:none;transition:var(--t) var(--ease);
+  font-size:16px; /* 16px prevents iOS zoom */
+  -webkit-appearance:none;appearance:none;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow-blue);}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%234a5278' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left 12px center;padding-left:36px;}
+select option{background:var(--bg-card2);}
+textarea{resize:vertical;min-height:80px;}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+::placeholder{color:var(--text-3);}
+
+/* NOISE */
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:0;opacity:0.4;}
+
+/* ─── FIREBASE LOADING ─── */
+#fb-loading{
+  position:fixed;inset:0;background:var(--bg-void);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;
+  z-index:99999;
+}
+.fb-spinner{
+  width:48px;height:48px;border-radius:50%;
+  border:3px solid var(--border);
+  border-top-color:var(--accent);
+  animation:spin 0.8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+.fb-loading-text{font-size:13px;color:var(--text-3);font-family:var(--font-mono);}
+
+/* ─── SYNC INDICATOR ─── */
+#sync-bar{
+  position:fixed;top:0;left:0;right:0;height:2px;z-index:9999;
+  background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent3));
+  transform:scaleX(0);transform-origin:right;
+  transition:transform 0.3s var(--ease);pointer-events:none;
+}
+#sync-bar.active{transform:scaleX(1);}
+#realtime-dot{
+  position:fixed;top:12px;left:12px;
+  width:8px;height:8px;border-radius:50%;
+  background:var(--accent3);
+  box-shadow:0 0 6px var(--accent3);
+  z-index:9999;animation:pulse-dot 2s infinite;
+  display:none;
+}
+#realtime-dot.show{display:block;}
+
+/* ─── AUTH ─── */
+#auth-screen{
+  position:fixed;inset:0;
+  background:radial-gradient(ellipse 80% 60% at 50% 40%,rgba(59,127,245,0.08) 0%,transparent 70%),
+             radial-gradient(ellipse 50% 40% at 80% 80%,rgba(124,77,255,0.06) 0%,transparent 60%),var(--bg-void);
+  display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px;
+}
+.auth-card{
+  width:100%;max-width:420px;background:var(--bg-card);
+  border:1px solid var(--border);border-radius:var(--r-2xl);
+  padding:36px 32px;box-shadow:var(--shadow-float),0 0 80px rgba(59,127,245,0.08);
+  animation:authIn 0.5s var(--ease-out);
+}
+@keyframes authIn{from{opacity:0;transform:translateY(24px) scale(0.97);}to{opacity:1;transform:none;}}
+.auth-logo{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;margin-bottom:32px;}
+.auth-logo-icon{
+  width:64px;height:64px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+  border-radius:16px;display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-mono);font-size:20px;font-weight:700;color:#fff;
+  box-shadow:0 8px 32px rgba(59,127,245,0.4);position:relative;overflow:hidden;
+}
+.auth-logo-icon::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,0.15) 0%,transparent 60%);}
+.auth-logo h1{font-family:var(--font-mono);font-size:18px;font-weight:700;color:var(--text-1);letter-spacing:0.08em;}
+.auth-logo p{font-size:11px;color:var(--text-3);letter-spacing:0.05em;}
+.auth-mode-tabs{
+  display:grid;grid-template-columns:1fr 1fr;gap:5px;
+  background:var(--bg-deep);border-radius:var(--r);padding:4px;
+  border:1px solid var(--border2);margin-bottom:24px;
+}
+.auth-tab{
+  padding:10px;border-radius:8px;font-size:13px;font-weight:700;
+  color:var(--text-2);text-align:center;cursor:pointer;transition:var(--t) var(--ease);
+}
+.auth-tab.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 2px 12px rgba(59,127,245,0.35);}
+.auth-form-group{margin-bottom:16px;}
+.auth-label{font-size:11px;font-weight:700;color:var(--text-2);letter-spacing:0.04em;margin-bottom:6px;display:block;text-transform:uppercase;}
+.auth-note{background:rgba(59,127,245,0.06);border:1px solid rgba(59,127,245,0.15);border-radius:var(--r-sm);padding:12px 14px;font-size:12px;color:var(--text-2);margin-bottom:18px;line-height:1.6;}
+.auth-fb-badge{
+  display:flex;align-items:center;gap:8px;
+  background:rgba(0,212,170,0.06);border:1px solid rgba(0,212,170,0.15);
+  border-radius:var(--r-sm);padding:8px 12px;font-size:11px;color:var(--accent3);
+  margin-bottom:16px;
+}
+.auth-fb-dot{width:6px;height:6px;border-radius:50%;background:var(--accent3);animation:pulse-dot 2s infinite;flex-shrink:0;}
+
+/* ─── LAYOUT ─── */
+#app{display:flex;min-height:100vh;position:relative;z-index:1;}
+#app.hidden{display:none;}
+
+/* ─── SIDEBAR ─── */
+.sidebar{
+  width:var(--sidebar-w);background:var(--bg-deep);border-left:1px solid var(--border3);
+  position:fixed;top:0;right:0;height:100vh;z-index:200;
+  display:flex;flex-direction:column;transition:width var(--t-slow) var(--ease);overflow:hidden;
+}
+.sidebar:hover,.sidebar.pinned{width:var(--sidebar-exp);}
+.sidebar.admin-mode{border-left-color:rgba(59,127,245,0.2);}
+.sidebar.admin-mode::after{content:'';position:absolute;top:0;right:0;left:0;height:2px;background:linear-gradient(90deg,transparent,var(--accent),var(--accent2),transparent);}
+.sidebar-logo{height:64px;display:flex;align-items:center;padding:0 17px;gap:12px;flex-shrink:0;border-bottom:1px solid var(--border3);white-space:nowrap;overflow:hidden;}
+.s-logo-icon{width:38px;height:38px;border-radius:10px;flex-shrink:0;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:13px;font-weight:700;color:#fff;box-shadow:0 0 20px rgba(59,127,245,0.3);}
+.s-logo-text h2{font-size:13px;font-weight:800;color:var(--text-1);letter-spacing:0.04em;white-space:nowrap;}
+.s-logo-text span{font-size:10px;color:var(--text-3);white-space:nowrap;}
+.s-mode-badge{margin:10px;border-radius:var(--r-sm);padding:7px 10px;display:flex;align-items:center;gap:10px;overflow:hidden;white-space:nowrap;font-size:11px;font-weight:700;flex-shrink:0;}
+.s-mode-badge.viewer{background:rgba(0,212,170,0.08);border:1px solid rgba(0,212,170,0.15);color:var(--accent3);}
+.s-mode-badge.admin{background:rgba(59,127,245,0.08);border:1px solid rgba(59,127,245,0.15);color:var(--accent);}
+.s-mode-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;animation:pulse-dot 2s infinite;}
+.viewer .s-mode-dot{background:var(--accent3);}.admin .s-mode-dot{background:var(--accent);}
+@keyframes pulse-dot{0%,100%{opacity:1;}50%{opacity:0.4;}}
+.s-nav{flex:1;padding:8px;overflow-y:auto;overflow-x:hidden;}
+.s-section-label{font-size:9px;font-weight:700;color:var(--text-4);letter-spacing:0.1em;text-transform:uppercase;padding:10px 8px 4px;white-space:nowrap;}
+.s-item{display:flex;align-items:center;gap:12px;padding:10px;border-radius:var(--r-sm);cursor:pointer;transition:var(--t) var(--ease);margin-bottom:2px;color:var(--text-3);position:relative;overflow:hidden;white-space:nowrap;}
+.s-item:hover{background:rgba(255,255,255,0.04);color:var(--text-2);}
+.s-item.active{background:var(--glow-blue);color:var(--accent);}
+.s-item.active::before{content:'';position:absolute;left:0;top:20%;height:60%;width:3px;background:var(--accent);border-radius:0 2px 2px 0;}
+.s-icon{width:18px;height:18px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.s-label{font-size:13px;font-weight:600;}
+.s-footer{padding:10px;border-top:1px solid var(--border3);flex-shrink:0;}
+.s-user{display:flex;align-items:center;gap:10px;overflow:hidden;white-space:nowrap;}
+.s-avatar{width:34px;height:34px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;}
+.s-avatar.viewer{background:rgba(0,212,170,0.15);color:var(--accent3);border:1px solid rgba(0,212,170,0.2);}
+.s-avatar.admin{background:rgba(59,127,245,0.15);color:var(--accent);border:1px solid rgba(59,127,245,0.2);}
+.s-user-name{font-size:13px;font-weight:600;color:var(--text-1);}
+.s-user-role{font-size:10px;color:var(--text-3);}
+.s-logout{margin-right:auto;flex-shrink:0;width:28px;height:28px;border-radius:6px;background:rgba(245,75,75,0.08);border:1px solid rgba(245,75,75,0.15);color:var(--red);display:flex;align-items:center;justify-content:center;font-size:14px;transition:var(--t) var(--ease);}
+.s-logout:hover{background:rgba(245,75,75,0.2);}
+
+/* ─── MAIN ─── */
+.main{flex:1;margin-right:var(--sidebar-w);display:flex;flex-direction:column;min-height:100vh;transition:margin-right var(--t-slow) var(--ease);}
+.sidebar.pinned~.main{margin-right:var(--sidebar-exp);}
+
+/* ─── TOPBAR ─── */
+.topbar{height:60px;background:rgba(11,13,20,0.96);border-bottom:1px solid var(--border3);position:sticky;top:0;z-index:100;display:flex;align-items:center;padding:0 24px;gap:14px;}
+@supports(backdrop-filter:blur(1px)){.topbar{background:rgba(6,8,16,0.78);backdrop-filter:blur(18px);}}
+.topbar-title h1{font-size:15px;font-weight:800;font-family:var(--font-disp);color:var(--text-1);}
+.topbar-title p{font-size:10px;color:var(--text-3);}
+.topbar-right{display:flex;align-items:center;gap:8px;margin-right:auto;}
+.tb-search{position:relative;display:flex;align-items:center;}
+.tb-search input{width:190px;padding:8px 14px 8px 36px;border-radius:var(--r);background:var(--bg-surface);font-size:13px;}
+.tb-search-icon{position:absolute;left:11px;color:var(--text-3);font-size:13px;pointer-events:none;}
+.tb-btn{width:36px;height:36px;border-radius:var(--r-sm);background:var(--bg-surface);border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;color:var(--text-2);font-size:15px;cursor:pointer;transition:var(--t) var(--ease);flex-shrink:0;}
+.tb-btn:hover{background:var(--bg-card2);color:var(--text-1);}
+.admin-indicator{display:flex;align-items:center;gap:6px;background:rgba(59,127,245,0.06);border:1px solid rgba(59,127,245,0.15);border-radius:var(--r-sm);padding:5px 10px;font-size:11px;font-weight:700;color:var(--accent);font-family:var(--font-mono);}
+.admin-indicator-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse-dot 1.5s infinite;}
+
+/* ─── PAGES ─── */
+.page{flex:1;padding:24px;display:none;animation:pageIn 0.28s var(--ease);}
+.page.active{display:block;}
+@keyframes pageIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+
+/* ─── BUTTONS ─── */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 20px;border-radius:var(--r-sm);font-size:13px;font-weight:700;font-family:var(--font-ar);transition:var(--t) var(--ease);cursor:pointer;border:none;white-space:nowrap;letter-spacing:0.02em;touch-action:manipulation;}
+.btn-primary{background:linear-gradient(135deg,var(--accent),#2d6de0);color:#fff;box-shadow:0 4px 16px rgba(59,127,245,0.35);}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 24px rgba(59,127,245,0.5);}
+.btn-secondary{background:var(--bg-surface);border:1px solid var(--border);color:var(--text-2);}
+.btn-secondary:hover{background:var(--bg-card2);color:var(--text-1);border-color:var(--border);}
+.btn-success{background:linear-gradient(135deg,var(--green),#00b894);color:#fff;box-shadow:0 4px 14px rgba(0,212,170,0.35);}
+.btn-success:hover{transform:translateY(-1px);}
+.btn-danger{background:rgba(245,75,75,0.12);border:1px solid rgba(245,75,75,0.25);color:var(--red);}
+.btn-danger:hover{background:rgba(245,75,75,0.22);}
+.btn-pdf{background:linear-gradient(135deg,#0a0f2e,#1a2060);border:1px solid rgba(59,127,245,0.2);color:#fff;}
+.btn-lg{padding:12px 24px;font-size:14px;}
+.btn-sm{padding:6px 12px;font-size:12px;}
+.btn:disabled{opacity:0.5;cursor:not-allowed;transform:none !important;}
+
+/* ─── CARDS ─── */
+.card{background:var(--bg-card);border:1px solid var(--border3);border-radius:var(--r-lg);padding:20px;box-shadow:var(--shadow-card);transition:var(--t-slow) var(--ease);}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px;}
+.card-title{font-size:14px;font-weight:800;color:var(--text-1);}
+.card-sub{font-size:11px;color:var(--text-3);margin-top:2px;}
+
+/* ─── STATS ─── */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:24px;}
+.stat-card{background:var(--bg-card);border:1px solid var(--border3);border-radius:var(--r-lg);padding:18px;transition:var(--t-slow) var(--ease);position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;inset:0;background:var(--card-glow,transparent);pointer-events:none;}
+.stat-card:hover{transform:translateY(-2px);border-color:var(--border);}
+.stat-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.stat-icon-wrap{width:38px;height:38px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;font-size:18px;}
+.stat-chip{font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;border:1px solid;background:rgba(0,0,0,0.2);}
+.stat-value{font-size:28px;font-weight:900;font-family:var(--font-mono);color:var(--text-1);margin-bottom:4px;}
+.stat-label{font-size:11px;color:var(--text-3);font-weight:600;}
+
+/* ─── SECTION HDR ─── */
+.section-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;}
+.section-title{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:800;font-family:var(--font-disp);}
+.section-title-line{width:4px;height:20px;background:linear-gradient(to bottom,var(--accent),var(--accent2));border-radius:2px;}
+
+/* ─── BADGES ─── */
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:700;white-space:nowrap;}
+.b-active{background:rgba(0,212,170,0.12);color:var(--green);border:1px solid rgba(0,212,170,0.2);}
+.b-upcoming{background:rgba(245,166,35,0.12);color:var(--accent4);border:1px solid rgba(245,166,35,0.2);}
+.b-finished{background:rgba(74,82,120,0.2);color:var(--text-3);border:1px solid var(--border2);}
+.b-paused{background:rgba(124,77,255,0.12);color:var(--accent2);border:1px solid rgba(124,77,255,0.2);}
+.b-offline{background:rgba(245,166,35,0.1);color:var(--accent4);border:1px solid rgba(245,166,35,0.15);}
+.b-online{background:rgba(59,127,245,0.1);color:var(--accent);border:1px solid rgba(59,127,245,0.15);}
+.b-hybrid{background:rgba(124,77,255,0.1);color:var(--accent2);border:1px solid rgba(124,77,255,0.15);}
+
+/* ─── PROGRESS ─── */
+.prog-bar{height:5px;background:var(--bg-deep);border-radius:99px;overflow:hidden;}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px;transition:width 0.8s var(--ease);}
+
+/* ─── TABLE ─── */
+.tbl-wrap{overflow-x:auto;border-radius:var(--r);border:1px solid var(--border3);-webkit-overflow-scrolling:touch;}
+table{width:100%;border-collapse:collapse;white-space:nowrap;}
+thead th{background:var(--bg-surface);color:var(--text-3);font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;padding:11px 14px;text-align:right;border-bottom:1px solid var(--border3);}
+tbody tr{border-bottom:1px solid var(--border3);transition:background var(--t) var(--ease);}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:rgba(255,255,255,0.02);cursor:pointer;}
+tbody td{padding:12px 14px;font-size:13px;color:var(--text-2);}
+
+/* ─── FILTER BAR ─── */
+.filter-bar{display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--bg-card);border:1px solid var(--border3);border-radius:var(--r-lg);margin-bottom:18px;flex-wrap:wrap;}
+.filter-bar .search-wrap{flex:1;min-width:160px;position:relative;}
+.filter-bar .search-wrap input{padding-right:36px;font-size:14px;}
+.filter-bar .search-icon{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--text-3);pointer-events:none;}
+.f-select{min-width:120px;flex-shrink:0;}
+
+/* ─── EMPTY STATE ─── */
+.empty{text-align:center;padding:48px 24px;color:var(--text-3);}
+.empty-icon{font-size:40px;margin-bottom:12px;opacity:0.5;}
+.empty-title{font-size:16px;font-weight:700;margin-bottom:6px;color:var(--text-2);}
+.empty-sub{font-size:13px;color:var(--text-3);}
+
+/* ─── FORMS ─── */
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:0;}
+.form-group{margin-bottom:14px;}
+.form-label{font-size:12px;font-weight:700;color:var(--text-2);letter-spacing:0.04em;margin-bottom:6px;display:block;}
+.form-label.req::after{content:' *';color:var(--red);}
+.form-error{font-size:11px;color:var(--red);margin-top:4px;display:none;}
+.form-group.err input,.form-group.err select{border-color:var(--red);box-shadow:0 0 0 3px rgba(245,75,75,0.12);}
+.form-group.err .form-error{display:block;}
+
+/* ─── MODAL ─── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px);}
+.modal-overlay.show{display:flex;}
+.modal{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-xl);width:100%;max-width:560px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--shadow-float);animation:modalIn 0.3s var(--ease-out);}
+@keyframes modalIn{from{opacity:0;transform:scale(0.96) translateY(12px);}to{opacity:1;transform:none;}}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--border3);}
+.modal-title{font-size:15px;font-weight:800;font-family:var(--font-disp);}
+.modal-close{width:30px;height:30px;border-radius:6px;background:rgba(255,255,255,0.05);border:1px solid var(--border2);color:var(--text-3);display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;transition:var(--t) var(--ease);flex-shrink:0;}
+.modal-close:hover{background:rgba(245,75,75,0.15);color:var(--red);border-color:rgba(245,75,75,0.3);}
+.modal-body{padding:20px;overflow-y:auto;flex:1;}
+.modal-footer{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:14px 20px;border-top:1px solid var(--border3);}
+
+/* ─── TOASTS ─── */
+#toasts{position:fixed;top:70px;left:20px;z-index:9000;display:flex;flex-direction:column;gap:8px;pointer-events:none;}
+.toast{display:flex;align-items:center;gap:10px;padding:11px 16px;border-radius:var(--r);background:var(--bg-card2);border:1px solid var(--border);box-shadow:0 8px 30px rgba(0,0,0,0.5);font-size:13px;font-weight:600;min-width:240px;max-width:320px;transform:translateX(-20px);opacity:0;transition:all 0.3s var(--ease);pointer-events:all;}
+.toast.in{transform:none;opacity:1;}
+.toast-success{border-color:rgba(0,212,170,0.3);}.toast-success .t-icon{color:var(--green);}
+.toast-error{border-color:rgba(245,75,75,0.3);}.toast-error .t-icon{color:var(--red);}
+.toast-info{border-color:rgba(59,127,245,0.3);}.toast-info .t-icon{color:var(--accent);}
+.toast-warning{border-color:rgba(245,166,35,0.3);}.toast-warning .t-icon{color:var(--accent4);}
+.t-icon{font-size:15px;flex-shrink:0;}
+.err-shake{animation:shake 0.4s ease;}
+@keyframes shake{0%,100%{transform:none;}20%,60%{transform:translateX(6px);}40%,80%{transform:translateX(-6px);}}
+
+/* ─── CHARTS ─── */
+.charts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-bottom:20px;}
+.chart-card{background:var(--bg-card);border:1px solid var(--border3);border-radius:var(--r-lg);padding:18px;}
+.chart-wrap{position:relative;height:220px;}
+
+/* ─── MAP ─── */
+.map-container{background:var(--bg-card);border:1px solid var(--border3);border-radius:var(--r-lg);padding:20px;margin-bottom:20px;}
+.egypt-map-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.map-regions-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;min-width:480px;padding:16px 0;}
+.map-region-cell{background:var(--bg-surface);border:1px solid var(--border3);border-radius:var(--r-sm);padding:12px 8px;text-align:center;cursor:pointer;transition:all var(--t) var(--ease);position:relative;user-select:none;}
+.map-region-cell:hover{background:var(--bg-card2);border-color:var(--border);transform:translateY(-1px);}
+.map-region-cell.has-academy{border-color:rgba(59,127,245,0.2);background:rgba(59,127,245,0.04);}
+.map-region-cell.hot{border-color:rgba(0,212,170,0.3);background:rgba(0,212,170,0.05);}
+.map-region-cell.selected{border-color:var(--accent);background:var(--glow-blue);}
+.gov-dot{width:6px;height:6px;border-radius:50%;background:var(--green);position:absolute;top:6px;right:6px;}
+.map-pulse{animation:map-pulse 2s infinite;}
+@keyframes map-pulse{0%,100%{box-shadow:0 0 0 0 rgba(0,212,170,0.6);}50%{box-shadow:0 0 0 5px transparent;}}
+.gov-name{font-size:10px;color:var(--text-2);margin-bottom:4px;font-weight:600;}
+.gov-count{font-size:18px;font-weight:900;font-family:var(--font-mono);}
+
+/* ─── VIEWER ─── */
+.viewer-hero{background:radial-gradient(ellipse 70% 50% at 50% 30%,rgba(0,212,170,0.07),transparent),var(--bg-card);border:1px solid rgba(0,212,170,0.1);border-radius:var(--r-2xl);padding:32px;margin-bottom:20px;text-align:center;position:relative;overflow:hidden;}
+.viewer-hero::before{content:'IMPACT REGION';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:var(--font-mono);font-size:80px;font-weight:700;color:rgba(255,255,255,0.02);white-space:nowrap;pointer-events:none;}
+.viewer-hero h2{font-size:24px;font-weight:900;font-family:var(--font-disp);margin-bottom:6px;}
+.viewer-hero p{font-size:13px;color:var(--text-3);}
+.viewer-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;}
+.viewer-stat{background:var(--bg-deep);border:1px solid var(--border3);border-radius:var(--r-lg);padding:18px;text-align:center;transition:var(--t-slow) var(--ease);}
+.viewer-stat:hover{border-color:rgba(0,212,170,0.2);transform:translateY(-2px);}
+.viewer-stat-icon{font-size:22px;margin-bottom:8px;}
+.viewer-stat-val{font-size:26px;font-weight:900;font-family:var(--font-mono);color:var(--accent3);margin-bottom:4px;}
+.viewer-stat-lbl{font-size:11px;color:var(--text-3);font-weight:600;}
+
+/* ─── TOGGLE ─── */
+.toggle-wrap{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border3);}
+.toggle-wrap:last-child{border-bottom:none;}
+.toggle-info h4{font-size:13px;font-weight:700;color:var(--text-1);}
+.toggle-info p{font-size:11px;color:var(--text-3);margin-top:2px;}
+.toggle{position:relative;display:inline-flex;width:42px;height:24px;flex-shrink:0;cursor:pointer;}
+.toggle input{opacity:0;width:0;height:0;}
+.tslider{position:absolute;inset:0;background:var(--bg-surface);border-radius:99px;transition:var(--t) var(--ease);border:1px solid var(--border2);}
+.tslider::before{content:'';position:absolute;width:17px;height:17px;right:3px;top:50%;transform:translateY(-50%);background:var(--text-3);border-radius:50%;transition:var(--t) var(--ease);}
+.toggle input:checked+.tslider{background:var(--accent);border-color:var(--accent);}
+.toggle input:checked+.tslider::before{transform:translate(-18px,-50%);background:#fff;}
+
+/* ─── SETTINGS GRID ─── */
+.settings-grid{margin-bottom:0;}
+
+/* ─── BURGER ─── */
+.burger{display:none;width:36px;height:36px;border-radius:var(--r-sm);background:var(--bg-surface);border:1px solid var(--border2);align-items:center;justify-content:center;font-size:16px;cursor:pointer;color:var(--text-2);flex-shrink:0;}
+.sidebar-overlay-mob{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:199;}
+
+/* ─── PDF PREVIEW ─── */
+.pdf-preview{background:#fff;color:#000;border-radius:var(--r-lg);overflow:hidden;box-shadow:0 20px 80px rgba(0,0,0,0.6);max-width:800px;margin:0 auto;font-family:'Cairo',sans-serif;direction:rtl;}
+.pdf-cover{background:linear-gradient(135deg,#0a0f2e 0%,#1a2060 40%,#0d1340 70%,#060a1e 100%);padding:52px 44px;color:#fff;position:relative;overflow:hidden;}
+.pdf-cover::before{content:'';position:absolute;top:-40%;right:-20%;width:500px;height:500px;border-radius:50%;background:radial-gradient(circle,rgba(59,127,245,0.2) 0%,transparent 70%);}
+.pdf-cover::after{content:'';position:absolute;bottom:-30%;left:-10%;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle,rgba(124,77,255,0.15) 0%,transparent 70%);}
+.pdf-cover-content{position:relative;z-index:1;}
+.pdf-logo-row{display:flex;align-items:center;gap:16px;margin-bottom:40px;}
+.pdf-logo-badge{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,#3b7ff5,#7c4dff);display:flex;align-items:center;justify-content:center;font-family:'Space Mono','Cairo',sans-serif;font-size:14px;font-weight:700;color:#fff;flex-shrink:0;}
+.pdf-logo-text{font-size:12px;color:rgba(255,255,255,0.5);letter-spacing:0.1em;text-transform:uppercase;}
+.pdf-cover-title{font-size:38px;font-weight:900;line-height:1.15;margin-bottom:10px;}
+.pdf-cover-sub{font-size:15px;color:rgba(255,255,255,0.6);margin-bottom:32px;}
+.pdf-cover-meta{display:flex;gap:20px;flex-wrap:wrap;}
+.pdf-meta-item{display:flex;flex-direction:column;gap:3px;}
+.pdf-meta-label{font-size:9px;color:rgba(255,255,255,0.4);letter-spacing:0.08em;text-transform:uppercase;}
+.pdf-meta-value{font-size:13px;font-weight:700;color:#fff;}
+.pdf-body{padding:36px 44px;background:#fff;}
+.pdf-section-title{font-size:17px;font-weight:900;color:#0a0f2e;border-bottom:3px solid #3b7ff5;padding-bottom:9px;margin-bottom:18px;display:flex;align-items:center;gap:10px;}
+.pdf-exec-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:26px;}
+.pdf-stat-box{background:linear-gradient(135deg,#f0f4ff,#e8f0ff);border-radius:11px;padding:16px;text-align:center;border:1px solid rgba(59,127,245,0.15);}
+.pdf-stat-num{font-size:28px;font-weight:900;color:#3b7ff5;font-family:'Space Mono','Cairo',sans-serif;}
+.pdf-stat-lbl{font-size:11px;color:#666;margin-top:4px;font-weight:600;}
+.pdf-table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:28px;}
+.pdf-table th{background:linear-gradient(135deg,#0a0f2e,#1a2060);color:#fff;padding:10px 13px;text-align:right;font-size:9px;letter-spacing:0.06em;text-transform:uppercase;}
+.pdf-table td{padding:9px 13px;border-bottom:1px solid #eee;color:#333;}
+.pdf-table tr:nth-child(even) td{background:#f8f9ff;}
+.pdf-footer-strip{background:linear-gradient(135deg,#0a0f2e,#1a2060);padding:18px 44px;color:rgba(255,255,255,0.4);font-size:11px;display:flex;justify-content:space-between;align-items:center;}
+.pdf-badge-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;}
+.pdf-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:700;}
+.pdf-b-active{background:rgba(0,212,170,0.1);color:#00a882;border:1px solid rgba(0,212,170,0.2);}
+.pdf-b-finished{background:rgba(59,127,245,0.1);color:#3b7ff5;border:1px solid rgba(59,127,245,0.2);}
+.pdf-b-upcoming{background:rgba(245,166,35,0.1);color:#d4890a;border:1px solid rgba(245,166,35,0.2);}
+
+/* ─── GRID ─── */
+.grid-2col{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+
+/* ─── LOADING SKELETON ─── */
+.skeleton{background:linear-gradient(90deg,var(--bg-surface) 25%,var(--bg-card2) 50%,var(--bg-surface) 75%);background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:var(--r-sm);}
+@keyframes shimmer{from{background-position:200% center;}to{background-position:-200% center;}}
+.skel-line{height:14px;margin-bottom:8px;}
+.skel-stat{height:90px;border-radius:var(--r-lg);}
+
+/* ─── MOBILE BOTTOM NAV ─── */
+.mob-nav{display:none;position:fixed;bottom:0;left:0;right:0;height:calc(var(--mob-nav-h) + var(--safe-bottom));background:var(--bg-deep);border-top:1px solid var(--border3);z-index:150;align-items:stretch;padding-bottom:var(--safe-bottom);}
+.mob-nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;padding:6px 4px;transition:var(--t) var(--ease);color:var(--text-3);position:relative;touch-action:manipulation;}
+.mob-nav-item.active{color:var(--accent);}
+.mob-nav-item.active::before{content:'';position:absolute;top:0;left:15%;right:15%;height:2px;border-radius:0 0 2px 2px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
+.mob-nav-icon{font-size:18px;line-height:1;}
+.mob-nav-label{font-size:9px;font-weight:700;letter-spacing:0.04em;}
+.mob-add-btn{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;margin-top:-16px;box-shadow:0 4px 18px rgba(59,127,245,0.45);}
+
+/* ─── RESPONSIVE ─── */
+@media(max-width:1024px){
+  .map-regions-grid{grid-template-columns:repeat(5,1fr);}
+  .pdf-exec-grid{grid-template-columns:repeat(2,1fr);}
+}
+@media(max-width:768px){
+  .sidebar{transform:translateX(110%);width:var(--sidebar-exp);box-shadow:none;transition:transform 0.3s var(--ease);}
+  .sidebar.mob-open{transform:translateX(0);box-shadow:-8px 0 40px rgba(0,0,0,0.6);}
+  .sidebar:hover{width:var(--sidebar-exp);}
+  .sidebar-overlay-mob.show{display:block;}
+  .main{margin-right:0 !important;}
+  .burger{display:flex;}
+  .topbar{padding:0 12px;height:54px;}
+  .topbar-title h1{font-size:14px;}
+  .topbar-title p{display:none;}
+  .tb-search{display:none;}
+  .admin-indicator{display:none !important;}
+  .page{padding:12px 12px calc(var(--mob-nav-h) + var(--safe-bottom) + 12px);}
+  .stats-grid{grid-template-columns:repeat(2,1fr);gap:10px;}
+  .stat-card{padding:14px;}
+  .stat-value{font-size:22px;}
+  .stat-icon-wrap{width:34px;height:34px;font-size:16px;}
+  .charts-grid{grid-template-columns:1fr;}
+  .chart-wrap{height:190px;}
+  .form-row{grid-template-columns:1fr;gap:0;}
+  .map-regions-grid{grid-template-columns:repeat(4,1fr);gap:6px;}
+  .tbl-wrap{border-radius:var(--r-sm);}
+  table{font-size:12px;}
+  thead th{padding:9px 10px;font-size:8px;}
+  tbody td{padding:10px 10px;}
+  .filter-bar{padding:10px 12px;gap:8px;}
+  .f-select{min-width:100px;font-size:13px;}
+  .card{padding:14px;}
+  .section-hdr{flex-wrap:wrap;gap:8px;}
+  .modal-overlay{padding:0;align-items:flex-end;}
+  .modal{border-radius:var(--r-2xl) var(--r-2xl) 0 0;max-height:94vh;animation:slideUp 0.3s var(--ease-out);}
+  @keyframes slideUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
+  .pdf-cover{padding:26px 18px;}
+  .pdf-cover-title{font-size:22px;}
+  .pdf-body{padding:18px;}
+  .pdf-exec-grid{grid-template-columns:1fr 1fr;gap:8px;}
+  .viewer-hero{padding:22px 16px;}
+  .viewer-hero h2{font-size:18px;}
+  .viewer-stats{grid-template-columns:repeat(3,1fr);}
+  #toasts{top:auto;bottom:calc(var(--mob-nav-h) + var(--safe-bottom) + 12px);left:12px;right:12px;}
+  .toast{min-width:unset;width:100%;max-width:100%;}
+  .auth-card{padding:26px 20px;}
+  .mob-nav{display:flex;}
+  .grid-2col{grid-template-columns:1fr !important;gap:12px;}
+  .section-title{font-size:14px;}
+}
+@media(max-width:480px){
+  .stats-grid{grid-template-columns:1fr 1fr;gap:8px;}
+  .stat-value{font-size:20px;}
+  .map-regions-grid{grid-template-columns:repeat(3,1fr);}
+  .viewer-stats{grid-template-columns:1fr 1fr;}
+  .pdf-exec-grid{grid-template-columns:1fr 1fr;}
+  .page{padding:10px 10px calc(var(--mob-nav-h) + var(--safe-bottom) + 10px);}
+}
+</style>
+</head>
+<body>
+
+<!-- FIREBASE LOADING -->
+<div id="fb-loading">
+  <div class="fb-spinner"></div>
+  <div class="fb-loading-text">CONNECTING TO FIREBASE...</div>
+</div>
+
+<!-- REALTIME INDICATORS -->
+<div id="sync-bar"></div>
+<div id="realtime-dot" title="متصل بـ Firebase في الوقت الفعلي"></div>
+
+<!-- TOASTS -->
+<div id="toasts"></div>
+
+<!-- CONFIRM MODAL -->
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal" style="max-width:360px;">
+    <div class="modal-header">
+      <div class="modal-title confirm-ttl">تأكيد</div>
+      <div class="modal-close" onclick="UI.closeConfirm(false)">×</div>
+    </div>
+    <div class="modal-body"><p class="confirm-msg" style="color:var(--text-2);line-height:1.7;font-size:14px;"></p></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="UI.closeConfirm(false)">إلغاء</button>
+      <button class="btn btn-danger confirm-yes-btn">تأكيد</button>
+    </div>
+  </div>
+</div>
+
+<!-- ACADEMY MODAL -->
+<div class="modal-overlay" id="academy-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="acad-modal-title">إضافة أكاديمية</div>
+      <div class="modal-close" onclick="UI.closeAcadModal()">×</div>
+    </div>
+    <div class="modal-body" id="acad-modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="UI.closeAcadModal()">إلغاء</button>
+      <button class="btn btn-primary" id="acad-modal-save">
+        <span id="acad-save-spinner" style="display:none;">⏳</span>
+        <span id="acad-save-label">💾 حفظ</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- SIDEBAR OVERLAY -->
+<div class="sidebar-overlay-mob" id="mob-overlay" onclick="UI.closeSidebar()"></div>
+
+<!-- MOBILE BOTTOM NAV -->
+<nav class="mob-nav" id="mob-nav"></nav>
+
+<!-- AUTH SCREEN -->
+<div id="auth-screen" style="display:none;">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">IR</div>
+      <h1>IMPACT REGION</h1>
+      <p>REGIONAL OPERATIONS PLATFORM</p>
+    </div>
+    <div class="auth-fb-badge">
+      <div class="auth-fb-dot"></div>
+      <span>متصل بـ Firebase Realtime Database</span>
+    </div>
+    <div class="auth-mode-tabs">
+      <div class="auth-tab active" id="tab-viewer" onclick="Auth.selectMode('viewer')">👁 مشاهد</div>
+      <div class="auth-tab" id="tab-admin" onclick="Auth.selectMode('admin')">🔐 أدمن</div>
+    </div>
+    <div id="auth-viewer-section">
+      <div class="auth-note">وضع المشاهد يتيح لك رؤية الإحصاءات العامة وإضافة الأكاديميات بشكل مباشر.</div>
+      <button class="btn btn-success btn-lg" style="width:100%;justify-content:center;" onclick="Auth.loginViewer()">✓ دخول كمشاهد</button>
+    </div>
+    <div id="auth-admin-section" style="display:none;">
+      <div class="auth-note">وضع الأدمن يتيح التحكم الكامل في النظام والتقارير والتحليلات المتقدمة.</div>
+      <div class="auth-form-group">
+        <label class="auth-label">كلمة المرور</label>
+        <input type="password" id="admin-pass" placeholder="أدخل كلمة مرور الأدمن..." onkeydown="if(event.key==='Enter')Auth.loginAdmin()"/>
+      </div>
+      <button class="btn btn-primary btn-lg" style="width:100%;justify-content:center;" onclick="Auth.loginAdmin()">🔐 دخول كأدمن</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" class="hidden">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="s-logo-icon">IR</div>
+      <div class="s-logo-text">
+        <h2>IMPACT REGION</h2>
+        <span>Operations Platform</span>
+      </div>
+    </div>
+    <div class="s-mode-badge" id="s-mode-badge">
+      <div class="s-mode-dot"></div>
+      <span id="s-mode-label">Viewer</span>
+    </div>
+    <nav class="s-nav" id="s-nav"></nav>
+    <div class="s-footer">
+      <div class="s-user">
+        <div class="s-avatar" id="s-avatar">م</div>
+        <div>
+          <div class="s-user-name" id="s-user-name">مشاهد</div>
+          <div class="s-user-role" id="s-user-role">Viewer Mode</div>
+        </div>
+        <button class="s-logout" title="تسجيل الخروج" onclick="Auth.logout()">⏻</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main" id="main-content">
+    <header class="topbar">
+      <button class="burger" onclick="UI.openSidebar()">☰</button>
+      <div class="topbar-title">
+        <h1 id="topbar-h1">لوحة التحكم</h1>
+        <p id="topbar-sub">Impact Region Management System</p>
+      </div>
+      <div class="topbar-right">
+        <div class="tb-search" id="tb-search-wrap">
+          <span class="tb-search-icon">⌕</span>
+          <input type="text" placeholder="بحث سريع..." oninput="App.quickSearch(this.value)"/>
+        </div>
+        <div class="admin-indicator" id="admin-ind" style="display:none;">
+          <div class="admin-indicator-dot"></div>ADMIN
+        </div>
+        <button class="tb-btn" onclick="App.refreshPage()" title="تحديث">↻</button>
+        <button class="tb-btn" onclick="UI.toast('لا توجد إشعارات جديدة','info')" title="الإشعارات">🔔</button>
+      </div>
+    </header>
+    <div class="page" id="page-viewer-dash"></div>
+    <div class="page" id="page-admin-dash"></div>
+    <div class="page" id="page-academies"></div>
+    <div class="page" id="page-analytics"></div>
+    <div class="page" id="page-map"></div>
+    <div class="page" id="page-report"></div>
+    <div class="page" id="page-settings"></div>
+  </main>
+</div>
+
+<!-- FIREBASE SDK -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {
+  getFirestore, collection, doc, addDoc, updateDoc, deleteDoc,
+  onSnapshot, query, orderBy, serverTimestamp, writeBatch, getDocs, setDoc
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+/* ═══════════════════════════════════════════════════════
+   FIREBASE CONFIGURATION
+   ═══════════════════════════════════════════════════════ */
+const firebaseConfig = {
+  apiKey: "AIzaSyBdQBe1SL32sUx7613B86Y_ag8G6aJUipM",
+  authDomain: "impact-academy-79ff1.firebaseapp.com",
+  projectId: "impact-academy-79ff1",
+  storageBucket: "impact-academy-79ff1.firebasestorage.app",
+  messagingSenderId: "1065067436225",
+  appId: "1:1065067436225:web:19d79888e456d8f77b9c40"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+/* ═══════════════════════════════════════════════════════
+   CONSTANTS
+   ═══════════════════════════════════════════════════════ */
+const ADMIN_PASSWORD = 'IA Sports';
+const ACADEMIES_COL = 'academies';
+const SETTINGS_COL = 'settings';
+const SEED_KEY = 'ir_seeded_v2';
+
+const GOVERNORATES = [
+  'القاهرة','الجيزة','الإسكندرية','الدقهلية','الشرقية',
+  'الغربية','المنوفية','البحيرة','كفر الشيخ','دمياط',
+  'بورسعيد','الإسماعيلية','السويس','شمال سيناء','جنوب سيناء',
+  'الفيوم','بني سويف','المنيا','أسيوط','سوهاج',
+  'قنا','الأقصر','أسوان','البحر الأحمر','الوادي الجديد','مطروح'
+];
+
+const REGIONS = ['القاهرة الكبرى','دلتا النيل','الصعيد','البحر الأحمر والسيناء','قناة السويس','الحدود الغربية'];
+
+const GOV_REGION_MAP = {
+  'القاهرة':'القاهرة الكبرى','الجيزة':'القاهرة الكبرى',
+  'الإسكندرية':'دلتا النيل','الدقهلية':'دلتا النيل','الشرقية':'دلتا النيل',
+  'الغربية':'دلتا النيل','المنوفية':'دلتا النيل','البحيرة':'دلتا النيل','كفر الشيخ':'دلتا النيل','دمياط':'دلتا النيل',
+  'الفيوم':'الصعيد','بني سويف':'الصعيد','المنيا':'الصعيد','أسيوط':'الصعيد','سوهاج':'الصعيد','قنا':'الصعيد','الأقصر':'الصعيد','أسوان':'الصعيد',
+  'البحر الأحمر':'البحر الأحمر والسيناء','شمال سيناء':'البحر الأحمر والسيناء','جنوب سيناء':'البحر الأحمر والسيناء',
+  'بورسعيد':'قناة السويس','الإسماعيلية':'قناة السويس','السويس':'قناة السويس',
+  'الوادي الجديد':'الحدود الغربية','مطروح':'الحدود الغربية'
+};
+
+/* ═══════════════════════════════════════════════════════
+   FIRESTORE DATABASE LAYER
+   ═══════════════════════════════════════════════════════ */
+const DB = {
+  // In-memory cache — always fresh from Firestore listener
+  _academies: [],
+  _settings: { notifications: true },
+  _unsubAcademies: null,
+  _unsubSettings: null,
+
+  // Subscribe to real-time academies updates
+  subscribeAcademies(onData) {
+    if (this._unsubAcademies) this._unsubAcademies();
+    const q = query(collection(db, ACADEMIES_COL), orderBy('createdAt', 'asc'));
+    this._unsubAcademies = onSnapshot(q, (snap) => {
+      this._academies = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      onData(this._academies);
+    }, (err) => {
+      console.error('Firestore academies error:', err);
+      UI.toast('خطأ في الاتصال بقاعدة البيانات', 'error');
+    });
+    return this._unsubAcademies;
+  },
+
+  // Subscribe to settings
+  subscribeSettings(onData) {
+    if (this._unsubSettings) this._unsubSettings();
+    const ref = doc(db, SETTINGS_COL, 'global');
+    this._unsubSettings = onSnapshot(ref, (snap) => {
+      if (snap.exists()) {
+        this._settings = snap.data();
+        onData(this._settings);
+      }
+    });
+    return this._unsubSettings;
+  },
+
+  getAcademies() { return this._academies; },
+  getAcademy(id) { return this._academies.find(a => a.id === id) || null; },
+  getSettings() { return this._settings; },
+
+  async createAcademy(data) {
+    const payload = {
+      ...data,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    };
+    const ref = await addDoc(collection(db, ACADEMIES_COL), payload);
+    return ref.id;
+  },
+
+  async updateAcademy(id, data) {
+    const ref = doc(db, ACADEMIES_COL, id);
+    await updateDoc(ref, { ...data, updatedAt: serverTimestamp() });
+  },
+
+  async deleteAcademy(id) {
+    await deleteDoc(doc(db, ACADEMIES_COL, id));
+  },
+
+  async saveSettings(s) {
+    const ref = doc(db, SETTINGS_COL, 'global');
+    await setDoc(ref, s, { merge: true });
+  },
+
+  // Seed initial data ONCE (idempotent)
+  async seedIfEmpty() {
+    if (sessionStorage.getItem(SEED_KEY)) return;
+    const snap = await getDocs(collection(db, ACADEMIES_COL));
+    if (!snap.empty) { sessionStorage.setItem(SEED_KEY, '1'); return; }
+
+    const seeds = [
+      {name:'أكاديمية التأثير — القاهرة الكبرى',leader:'م. محمد عبد الرحمن',governorate:'القاهرة',area:'مدينة نصر',location:'مركز شباب مدينة نصر',duration:6,participants:120,type:'hybrid',status:'active',startDate:'2025-01-15',endDate:'2025-07-15'},
+      {name:'أكاديمية التأثير — الإسكندرية',leader:'د. نورا سمير',governorate:'الإسكندرية',area:'سيدي جابر',location:'مكتبة الإسكندرية',duration:5,participants:85,type:'offline',status:'active',startDate:'2025-02-01',endDate:'2025-07-01'},
+      {name:'أكاديمية التأثير — الصعيد',leader:'م. أحمد السيد',governorate:'أسيوط',area:'أسيوط الجديدة',location:'جامعة أسيوط',duration:6,participants:100,type:'hybrid',status:'active',startDate:'2025-03-01',endDate:'2025-09-01'},
+      {name:'أكاديمية التأثير — الدلتا',leader:'أ. رانيا محمود',governorate:'الغربية',area:'طنطا',location:'منصة زووم',duration:3,participants:200,type:'online',status:'finished',startDate:'2024-10-01',endDate:'2025-01-31'},
+      {name:'أكاديمية التأثير — سيناء',leader:'أ. عمر النجار',governorate:'شمال سيناء',area:'العريش',location:'دار ثقافة العريش',duration:6,participants:60,type:'offline',status:'upcoming',startDate:'2025-06-01',endDate:'2025-12-01'},
+      {name:'أكاديمية التأثير — الأقصر',leader:'د. هبة عيسى',governorate:'الأقصر',area:'الأقصر',location:'معهد إعداد المعلمين',duration:6,participants:75,type:'hybrid',status:'active',startDate:'2025-04-15',endDate:'2025-10-15'},
+      {name:'أكاديمية التأثير — السويس',leader:'م. كريم طه',governorate:'السويس',area:'السويس',location:'نادي المهندسين السويس',duration:4,participants:55,type:'offline',status:'active',startDate:'2025-03-15',endDate:'2025-07-15'},
+      {name:'أكاديمية التأثير — الفيوم',leader:'أ. سلمى حسن',governorate:'الفيوم',area:'الفيوم',location:'قاعة محافظة الفيوم',duration:5,participants:90,type:'hybrid',status:'upcoming',startDate:'2025-07-01',endDate:'2025-12-01'},
+      {name:'أكاديمية التأثير — البحيرة',leader:'د. ياسر علي',governorate:'البحيرة',area:'دمنهور',location:'مركز شباب دمنهور',duration:4,participants:70,type:'offline',status:'finished',startDate:'2024-08-01',endDate:'2024-12-01'},
+      {name:'أكاديمية التأثير — بني سويف',leader:'م. مروة صالح',governorate:'بني سويف',area:'بني سويف',location:'كلية التربية',duration:6,participants:95,type:'hybrid',status:'active',startDate:'2025-02-15',endDate:'2025-08-15'},
+    ];
+
+    const batch = writeBatch(db);
+    seeds.forEach(s => {
+      s.region = GOV_REGION_MAP[s.governorate] || 'غير محدد';
+      const ref = doc(collection(db, ACADEMIES_COL));
+      batch.set(ref, { ...s, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    });
+    await batch.commit();
+    sessionStorage.setItem(SEED_KEY, '1');
+  },
+
+  cleanup() {
+    if (this._unsubAcademies) { this._unsubAcademies(); this._unsubAcademies = null; }
+    if (this._unsubSettings) { this._unsubSettings(); this._unsubSettings = null; }
+  }
+};
+
+/* ═══════════════════════════════════════════════════════
+   UTILITIES
+   ═══════════════════════════════════════════════════════ */
+const U = {
+  san(s) { const d = document.createElement('div'); d.textContent = String(s||''); return d.innerHTML; },
+  fmtDate(d) {
+    if (!d) return '—';
+    try { return new Date(d).toLocaleDateString('ar-EG', { year:'numeric', month:'long', day:'numeric' }); } catch { return d; }
+  },
+  getProgress(s, e) {
+    if (!s || !e) return 0;
+    const st = new Date(s), en = new Date(e), now = new Date();
+    if (now < st) return 0; if (now > en) return 100;
+    return Math.round((now - st) / (en - st) * 100);
+  },
+  daysLeft(e) { if (!e) return 0; return Math.max(0, Math.ceil((new Date(e) - new Date()) / 86400000)); },
+  num(n) { return Number(n).toLocaleString('ar-EG'); },
+  statusLabel(s) { return { active:'نشطة', upcoming:'قادمة', finished:'منتهية', paused:'متوقفة' }[s] || s; },
+  statusClass(s) { return { active:'b-active', upcoming:'b-upcoming', finished:'b-finished', paused:'b-paused' }[s] || ''; },
+  typeLabel(t) { return { offline:'حضوري', online:'أونلاين', hybrid:'هجين' }[t] || t; },
+  typeClass(t) { return { offline:'b-offline', online:'b-online', hybrid:'b-hybrid' }[t] || ''; },
+  debounce(fn, d = 300) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), d); }; },
+  animCount(el, target, dur = 800) {
+    if (!el) return;
+    const start = parseInt(el.textContent) || 0, diff = target - start, t0 = performance.now();
+    const tick = (t) => {
+      const p = Math.min((t - t0) / dur, 1), e = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(start + diff * e).toLocaleString('ar-EG');
+      if (p < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  },
+  formatReportId() { return 'RPT-' + Date.now().toString(36).toUpperCase(); },
+  showSync() {
+    const bar = document.getElementById('sync-bar');
+    if (!bar) return;
+    bar.classList.add('active');
+    setTimeout(() => bar.classList.remove('active'), 600);
+  }
+};
+
+/* ═══════════════════════════════════════════════════════
+   UI HELPERS
+   ═══════════════════════════════════════════════════════ */
+const UI = {
+  _confirmResolve: null,
+
+  toast(msg, type = 'success', dur = 3000) {
+    const c = document.getElementById('toasts'); if (!c) return;
+    const icons = { success:'✓', error:'✗', info:'ℹ', warning:'⚠' };
+    const t = document.createElement('div');
+    t.className = `toast toast-${type}`;
+    t.innerHTML = `<div class="t-icon">${icons[type]||'ℹ'}</div><span>${msg}</span>`;
+    c.appendChild(t);
+    requestAnimationFrame(() => t.classList.add('in'));
+    setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 350); }, dur);
+  },
+
+  confirm(msg, title = 'تأكيد') {
+    return new Promise(res => {
+      this._confirmResolve = res;
+      const m = document.getElementById('confirm-modal');
+      m.querySelector('.confirm-ttl').textContent = title;
+      m.querySelector('.confirm-msg').textContent = msg;
+      m.querySelector('.confirm-yes-btn').onclick = () => this.closeConfirm(true);
+      m.classList.add('show');
+    });
+  },
+  closeConfirm(val) {
+    document.getElementById('confirm-modal').classList.remove('show');
+    if (this._confirmResolve) { this._confirmResolve(val); this._confirmResolve = null; }
+  },
+
+  openAcadModal(title, bodyHtml, saveCallback) {
+    document.getElementById('acad-modal-title').textContent = title;
+    document.getElementById('acad-modal-body').innerHTML = bodyHtml;
+    document.getElementById('acad-modal-save').onclick = saveCallback;
+    document.getElementById('acad-save-spinner').style.display = 'none';
+    document.getElementById('acad-save-label').textContent = '💾 حفظ';
+    document.getElementById('acad-modal-save').disabled = false;
+    document.getElementById('academy-modal').classList.add('show');
+  },
+  closeAcadModal() { document.getElementById('academy-modal').classList.remove('show'); },
+
+  setSaveLoading(loading) {
+    document.getElementById('acad-save-spinner').style.display = loading ? 'inline' : 'none';
+    document.getElementById('acad-save-label').textContent = loading ? 'جاري الحفظ...' : '💾 حفظ';
+    document.getElementById('acad-modal-save').disabled = loading;
+  },
+
+  openSidebar() {
+    document.getElementById('sidebar').classList.add('mob-open');
+    document.getElementById('mob-overlay').classList.add('show');
+    document.body.style.overflow = 'hidden';
+  },
+  closeSidebar() {
+    document.getElementById('sidebar').classList.remove('mob-open');
+    document.getElementById('mob-overlay').classList.remove('show');
+    document.body.style.overflow = '';
+  },
+
+  setTopbar(h1, sub) {
+    document.getElementById('topbar-h1').textContent = h1;
+    document.getElementById('topbar-sub').textContent = sub;
+  },
+
+  activePage(id) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    const pg = document.getElementById(id);
+    if (pg) pg.classList.add('active');
+    document.querySelectorAll('.s-item').forEach(s => s.classList.remove('active'));
+    const nav = document.querySelector(`[data-page="${id}"]`);
+    if (nav) nav.classList.add('active');
+    document.querySelectorAll('.mob-nav-item').forEach(s => s.classList.remove('active'));
+    const mobnav = document.querySelector(`[data-mob-page="${id}"]`);
+    if (mobnav) mobnav.classList.add('active');
+    UI.closeSidebar();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+};
+
+/* ═══════════════════════════════════════════════════════
+   AUTH
+   ═══════════════════════════════════════════════════════ */
+const Auth = {
+  mode: 'viewer',
+
+  selectMode(m) {
+    this.mode = m;
+    document.getElementById('tab-viewer').classList.toggle('active', m === 'viewer');
+    document.getElementById('tab-admin').classList.toggle('active', m === 'admin');
+    document.getElementById('auth-viewer-section').style.display = m === 'viewer' ? 'block' : 'none';
+    document.getElementById('auth-admin-section').style.display = m === 'admin' ? 'block' : 'none';
+  },
+
+  loginViewer() { this.startSession('viewer'); },
+
+  loginAdmin() {
+    const pass = document.getElementById('admin-pass').value;
+    if (pass !== ADMIN_PASSWORD) {
+      UI.toast('كلمة المرور غير صحيحة', 'error');
+      document.getElementById('admin-pass').classList.add('err-shake');
+      setTimeout(() => document.getElementById('admin-pass').classList.remove('err-shake'), 500);
+      return;
+    }
+    this.startSession('admin');
+  },
+
+  startSession(mode) {
+    this.mode = mode;
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('app').classList.remove('hidden');
+    App.initMode(mode);
+    UI.toast(mode === 'admin' ? 'مرحباً بك في لوحة الأدمن 🔐' : 'مرحباً بك في وضع المشاهد 👁', 'success');
+  },
+
+  logout() {
+    DB.cleanup();
+    document.getElementById('auth-screen').style.display = 'flex';
+    document.getElementById('app').classList.add('hidden');
+    document.getElementById('admin-pass').value = '';
+    document.getElementById('realtime-dot').classList.remove('show');
+    Auth.selectMode('viewer');
+    if (App.charts) { Object.values(App.charts).forEach(c => c && c.destroy && c.destroy()); App.charts = {}; }
+  }
+};
+window.Auth = Auth;
+
+/* ═══════════════════════════════════════════════════════
+   MAIN APP
+   ═══════════════════════════════════════════════════════ */
+const App = {
+  mode: 'viewer',
+  currentPage: '',
+  charts: {},
+  filterState: { search: '', gov: '', region: '', type: '', status: '' },
+  _realtimeFirstLoad: true,
+
+  initMode(mode) {
+    this.mode = mode;
+    const badge = document.getElementById('s-mode-badge');
+    badge.className = 's-mode-badge ' + (mode === 'admin' ? 'admin' : 'viewer');
+    document.getElementById('s-mode-label').textContent = mode === 'admin' ? 'Admin Mode' : 'Viewer Mode';
+    const av = document.getElementById('s-avatar');
+    av.className = 's-avatar ' + mode;
+    av.textContent = mode === 'admin' ? 'أ' : 'م';
+    document.getElementById('s-user-name').textContent = mode === 'admin' ? 'المدير العام' : 'مشاهد';
+    document.getElementById('s-user-role').textContent = mode === 'admin' ? 'Admin Mode' : 'Viewer Mode';
+    document.getElementById('admin-ind').style.display = mode === 'admin' ? 'flex' : 'none';
+    document.getElementById('sidebar').classList.toggle('admin-mode', mode === 'admin');
+    this.buildNav(mode);
+
+    // Subscribe to Firestore — realtime updates
+    DB.subscribeAcademies((academies) => {
+      if (!this._realtimeFirstLoad) {
+        U.showSync();
+        // Re-render current page on any data change
+        this.navigate(this.currentPage);
+      }
+      this._realtimeFirstLoad = false;
+    });
+
+    DB.subscribeSettings(() => {
+      if (this.currentPage === 'page-settings') this.renderSettings();
+    });
+
+    document.getElementById('realtime-dot').classList.add('show');
+
+    if (mode === 'admin') this.navigate('page-admin-dash');
+    else this.navigate('page-viewer-dash');
+  },
+
+  buildNav(mode) {
+    const nav = document.getElementById('s-nav');
+    const mobNav = document.getElementById('mob-nav');
+
+    if (mode === 'viewer') {
+      nav.innerHTML = `
+        <div class="s-section-label">الرئيسية</div>
+        <div class="s-item" data-page="page-viewer-dash" onclick="App.navigate('page-viewer-dash')">
+          <svg class="s-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span class="s-label">اللوحة الرئيسية</span>
+        </div>
+        <div class="s-section-label">الأكاديميات</div>
+        <div class="s-item" data-page="page-academies" onclick="App.navigate('page-academies')">
+          <svg class="s-icon" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
+          <span class="s-label">الأكاديميات</span>
+        </div>
+      `;
+      mobNav.innerHTML = `
+        <div class="mob-nav-item" data-mob-page="page-viewer-dash" onclick="App.navigate('page-viewer-dash')"><div class="mob-nav-icon">⊞</div><div class="mob-nav-label">الرئيسية</div></div>
+        <div class="mob-nav-item" data-mob-page="page-academies" onclick="App.navigate('page-academies')"><div class="mob-nav-icon">🏛</div><div class="mob-nav-label">الأكاديميات</div></div>
+        <div class="mob-nav-item" onclick="App.openAddAcademy()"><div class="mob-add-btn">+</div><div class="mob-nav-label">إضافة</div></div>
+      `;
+    } else {
+      nav.innerHTML = `
+        <div class="s-section-label">التشغيل</div>
+        <div class="s-item" data-page="page-admin-dash" onclick="App.navigate('page-admin-dash')">
+          <svg class="s-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span class="s-label">لوحة القيادة</span>
+        </div>
+        <div class="s-item" data-page="page-academies" onclick="App.navigate('page-academies')">
+          <svg class="s-icon" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
+          <span class="s-label">الأكاديميات</span>
+        </div>
+        <div class="s-section-label">الاستخبارات</div>
+        <div class="s-item" data-page="page-analytics" onclick="App.navigate('page-analytics')">
+          <svg class="s-icon" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/></svg>
+          <span class="s-label">التحليلات</span>
+        </div>
+        <div class="s-item" data-page="page-map" onclick="App.navigate('page-map')">
+          <svg class="s-icon" viewBox="0 0 24 24"><polygon points="1,6 1,22 8,18 16,22 23,18 23,2 16,6 8,2"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+          <span class="s-label">الخريطة الإقليمية</span>
+        </div>
+        <div class="s-section-label">التقارير</div>
+        <div class="s-item" data-page="page-report" onclick="App.navigate('page-report')">
+          <svg class="s-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/></svg>
+          <span class="s-label">تقرير PDF</span>
+        </div>
+        <div class="s-section-label">النظام</div>
+        <div class="s-item" data-page="page-settings" onclick="App.navigate('page-settings')">
+          <svg class="s-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+          <span class="s-label">الإعدادات</span>
+        </div>
+      `;
+      mobNav.innerHTML = `
+        <div class="mob-nav-item" data-mob-page="page-admin-dash" onclick="App.navigate('page-admin-dash')"><div class="mob-nav-icon">⊞</div><div class="mob-nav-label">القيادة</div></div>
+        <div class="mob-nav-item" data-mob-page="page-academies" onclick="App.navigate('page-academies')"><div class="mob-nav-icon">🏛</div><div class="mob-nav-label">الأكاديميات</div></div>
+        <div class="mob-nav-item" data-mob-page="page-analytics" onclick="App.navigate('page-analytics')"><div class="mob-nav-icon">📊</div><div class="mob-nav-label">التحليلات</div></div>
+        <div class="mob-nav-item" data-mob-page="page-map" onclick="App.navigate('page-map')"><div class="mob-nav-icon">🗺</div><div class="mob-nav-label">الخريطة</div></div>
+        <div class="mob-nav-item" data-mob-page="page-report" onclick="App.navigate('page-report')"><div class="mob-nav-icon">📄</div><div class="mob-nav-label">تقرير</div></div>
+      `;
+    }
+  },
+
+  navigate(pageId) {
+    if (!pageId) return;
+    this.currentPage = pageId;
+    UI.activePage(pageId);
+    const titles = {
+      'page-viewer-dash': ['اللوحة الرئيسية','عرض عام للأكاديميات'],
+      'page-admin-dash': ['لوحة القيادة','Regional Operations Command Center'],
+      'page-academies': ['الأكاديميات','إدارة وتتبع جميع الأكاديميات'],
+      'page-analytics': ['التحليلات','Regional Intelligence & Analytics'],
+      'page-map': ['الخريطة الإقليمية','Egypt Regional Distribution Map'],
+      'page-report': ['تقرير PDF','Generate Executive Impact Report'],
+      'page-settings': ['الإعدادات','System Configuration']
+    };
+    const [h1, sub] = titles[pageId] || ['',''];
+    UI.setTopbar(h1, sub);
+    switch (pageId) {
+      case 'page-viewer-dash': this.renderViewerDash(); break;
+      case 'page-admin-dash': this.renderAdminDash(); break;
+      case 'page-academies': this.renderAcademies(); break;
+      case 'page-analytics': this.renderAnalytics(); break;
+      case 'page-map': this.renderMap(); break;
+      case 'page-report': this.renderReport(); break;
+      case 'page-settings': this.renderSettings(); break;
+    }
+  },
+
+  refreshPage() {
+    this.navigate(this.currentPage);
+    UI.toast('تم التحديث', 'info', 1500);
+  },
+
+  quickSearch: U.debounce(function(v) {
+    if (App.currentPage === 'page-academies') {
+      App.filterState.search = v;
+      App.renderAcademies();
+    }
+  }, 250),
+
+  // ─── VIEWER DASHBOARD ──────────────────────────────────────
+  renderViewerDash() {
+    const acads = DB.getAcademies();
+    const active = acads.filter(a => a.status === 'active');
+    const totalP = acads.reduce((s, a) => s + (parseInt(a.participants) || 0), 0);
+    const leaders = [...new Set(acads.map(a => a.leader).filter(Boolean))];
+    const govs = [...new Set(acads.map(a => a.governorate).filter(Boolean))];
+    const el = document.getElementById('page-viewer-dash');
+    el.innerHTML = `
+      <div class="viewer-hero">
+        <h2>🌍 منصة إدارة المناطق</h2>
+        <p>Impact Region — نظرة عامة على الأكاديميات النشطة عبر محافظات مصر</p>
+      </div>
+      <div class="viewer-stats" style="margin-bottom:24px;">
+        <div class="viewer-stat"><div class="viewer-stat-icon">🏛️</div><div class="viewer-stat-val" data-cnt="${acads.length}">0</div><div class="viewer-stat-lbl">إجمالي الأكاديميات</div></div>
+        <div class="viewer-stat"><div class="viewer-stat-icon">✅</div><div class="viewer-stat-val" data-cnt="${active.length}">0</div><div class="viewer-stat-lbl">أكاديميات نشطة</div></div>
+        <div class="viewer-stat"><div class="viewer-stat-icon">👥</div><div class="viewer-stat-val" data-cnt="${totalP}">0</div><div class="viewer-stat-lbl">إجمالي المشاركين</div></div>
+        <div class="viewer-stat"><div class="viewer-stat-icon">🗺️</div><div class="viewer-stat-val" data-cnt="${govs.length}">0</div><div class="viewer-stat-lbl">المحافظات</div></div>
+        <div class="viewer-stat"><div class="viewer-stat-icon">👤</div><div class="viewer-stat-val" data-cnt="${leaders.length}">0</div><div class="viewer-stat-lbl">القادة</div></div>
+      </div>
+      <div class="section-hdr">
+        <div class="section-title"><div class="section-title-line"></div>الأكاديميات النشطة</div>
+        <button class="btn btn-success btn-sm" onclick="App.openAddAcademy()">+ إضافة أكاديمية</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;">
+        ${active.length ? active.map(a => this.viewerAcadCard(a)).join('') : `<div class="empty"><div class="empty-icon">🏛️</div><div class="empty-title">لا توجد أكاديميات نشطة حالياً</div><div class="empty-sub">أضف أكاديمية جديدة للبدء</div></div>`}
+      </div>
+    `;
+    setTimeout(() => {
+      el.querySelectorAll('[data-cnt]').forEach(e => U.animCount(e, parseInt(e.dataset.cnt)));
+    }, 80);
+  },
+
+  viewerAcadCard(a) {
+    const p = U.getProgress(a.startDate, a.endDate);
+    return `<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;">
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:14px;font-weight:800;font-family:var(--font-disp);color:var(--text-1);margin-bottom:4px;white-space:normal;">${U.san(a.name)}</div>
+          <div style="font-size:12px;color:var(--text-3);">📍 ${U.san(a.governorate)} · 👤 ${U.san(a.leader||'—')}</div>
+        </div>
+        <span class="badge ${U.statusClass(a.status)}" style="flex-shrink:0;margin-right:8px;">${U.statusLabel(a.status)}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-3);margin-bottom:10px;">
+        <span>👥 ${U.num(a.participants||0)} مشارك</span>
+        <span>⏱ ${a.duration||'—'} أشهر</span>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" style="width:${p}%"></div></div>
+      <div style="font-size:11px;color:var(--text-3);margin-top:5px;text-align:left;">${p}% مكتمل</div>
+    </div>`;
+  },
+
+  // ─── ADMIN DASHBOARD ───────────────────────────────────────
+  renderAdminDash() {
+    const acads = DB.getAcademies();
+    const active = acads.filter(a => a.status === 'active');
+    const finished = acads.filter(a => a.status === 'finished');
+    const upcoming = acads.filter(a => a.status === 'upcoming');
+    const totalP = acads.reduce((s, a) => s + (parseInt(a.participants) || 0), 0);
+    const leaders = [...new Set(acads.map(a => a.leader).filter(Boolean))];
+    const govs = [...new Set(acads.map(a => a.governorate).filter(Boolean))];
+    const regions = [...new Set(acads.map(a => a.region).filter(Boolean))];
+    const el = document.getElementById('page-admin-dash');
+    el.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:12px;">
+        <div>
+          <div style="font-size:11px;color:var(--text-3);font-family:var(--font-mono);letter-spacing:0.06em;margin-bottom:4px;">REGIONAL OPERATIONS — COMMAND CENTER</div>
+          <div style="font-size:20px;font-weight:900;font-family:var(--font-disp);">نظرة إجمالية على العمليات</div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-pdf" onclick="App.navigate('page-report')">📄 توليد تقرير PDF</button>
+          <button class="btn btn-primary" onclick="App.openAddAcademy()">+ أكاديمية جديدة</button>
+        </div>
+      </div>
+      <div class="stats-grid">
+        ${this.adminStat('🏛️','إجمالي الأكاديميات',acads.length,'var(--accent)','rgba(59,127,245,0.06)')}
+        ${this.adminStat('✅','أكاديميات نشطة',active.length,'var(--green)','rgba(0,212,170,0.06)')}
+        ${this.adminStat('🏁','منتهية',finished.length,'var(--text-3)','rgba(255,255,255,0.03)')}
+        ${this.adminStat('⏳','قادمة',upcoming.length,'var(--accent4)','rgba(245,166,35,0.06)')}
+        ${this.adminStat('👥','المشاركين',totalP,'var(--accent2)','rgba(124,77,255,0.06)')}
+        ${this.adminStat('👤','القادة',leaders.length,'#06c8ff','rgba(6,200,255,0.06)')}
+        ${this.adminStat('🗺️','المحافظات',govs.length,'var(--green)','rgba(0,212,170,0.04)')}
+        ${this.adminStat('🌐','المناطق',regions.length,'var(--accent)','rgba(59,127,245,0.04)')}
+      </div>
+      <div class="grid-2col" style="margin-bottom:20px;">
+        <div class="card">
+          <div class="card-header"><div class="card-title">📊 توزيع الحالات</div></div>
+          <div style="display:flex;flex-direction:column;gap:11px;">
+            ${[{l:'أكاديميات نشطة',v:active.length,c:'var(--green)'},{l:'أكاديميات منتهية',v:finished.length,c:'var(--text-3)'},{l:'قادمة',v:upcoming.length,c:'var(--accent4)'}].map(r=>`<div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;"><span style="color:var(--text-2);">${r.l}</span><span style="font-weight:700;font-family:var(--font-mono);color:${r.c}">${r.v}</span></div><div class="prog-bar"><div class="prog-fill" style="width:${acads.length?Math.round(r.v/acads.length*100):0}%;background:${r.c};"></div></div></div>`).join('')}
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">🌍 أعلى المحافظات نشاطاً</div></div>
+          ${this.govActivityMini(acads)}
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">⚡ أحدث الأكاديميات</div>
+          <button class="btn btn-secondary btn-sm" onclick="App.navigate('page-academies')">عرض الكل →</button>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>الأكاديمية</th><th>القائد</th><th>المحافظة</th><th>المشاركون</th><th>الحالة</th><th>التقدم</th></tr></thead>
+            <tbody>
+              ${acads.slice(-6).reverse().map(a=>{const p=U.getProgress(a.startDate,a.endDate);return`<tr onclick="App.navigate('page-academies')"><td style="white-space:normal;max-width:200px;font-size:12px;">${U.san(a.name)}</td><td style="color:var(--text-3);font-size:12px;">${U.san(a.leader||'—')}</td><td style="font-size:12px;">${U.san(a.governorate||'—')}</td><td><span style="font-family:var(--font-mono);font-weight:700;">${U.num(a.participants||0)}</span></td><td><span class="badge ${U.statusClass(a.status)}">${U.statusLabel(a.status)}</span></td><td style="min-width:90px;"><div class="prog-bar"><div class="prog-fill" style="width:${p}%"></div></div><div style="font-size:10px;color:var(--text-3);margin-top:2px;">${p}%</div></td></tr>`;}).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    setTimeout(() => {
+      el.querySelectorAll('.stat-value[data-cnt]').forEach(e => U.animCount(e, parseInt(e.dataset.cnt)));
+    }, 80);
+  },
+
+  adminStat(icon, label, value, color, glow) {
+    return `<div class="stat-card" style="--card-glow:${glow};">
+      <div class="stat-card-top">
+        <div class="stat-icon-wrap" style="background:${glow||'rgba(59,127,245,0.06)'};">${icon}</div>
+        <span class="stat-chip" style="color:${color};border-color:${glow};background:${glow};">●</span>
+      </div>
+      <div class="stat-value" data-cnt="${value}">0</div>
+      <div class="stat-label">${label}</div>
+    </div>`;
+  },
+
+  govActivityMini(acads) {
+    const map = {};
+    acads.forEach(a => { if (a.governorate) map[a.governorate] = (map[a.governorate] || 0) + 1; });
+    const sorted = Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const max = sorted[0]?.[1] || 1;
+    const colors = ['var(--accent)','var(--green)','var(--accent2)','var(--accent4)','#06c8ff'];
+    if (!sorted.length) return `<div style="color:var(--text-3);font-size:13px;padding:16px 0;">لا بيانات</div>`;
+    return `<div style="display:flex;flex-direction:column;gap:10px;">${sorted.map(([g,n],i)=>`
+      <div style="display:flex;align-items:center;gap:10px;font-size:12px;">
+        <div style="width:7px;height:7px;border-radius:50%;background:${colors[i]};flex-shrink:0;"></div>
+        <span style="min-width:64px;color:var(--text-2);">${g}</span>
+        <div style="flex:1;height:5px;background:var(--bg-deep);border-radius:99px;overflow:hidden;"><div style="width:${Math.round(n/max*100)}%;height:100%;border-radius:99px;background:${colors[i]};"></div></div>
+        <span style="font-family:var(--font-mono);font-weight:700;color:${colors[i]};min-width:16px;">${n}</span>
+      </div>`).join('')}</div>`;
+  },
+
+  // ─── ACADEMIES PAGE ─────────────────────────────────────────
+  renderAcademies() {
+    const isAdmin = this.mode === 'admin';
+    let acads = DB.getAcademies();
+    const { search, gov, region, type, status } = this.filterState;
+    if (search) {
+      const s = search.toLowerCase();
+      acads = acads.filter(a =>
+        (a.name||'').toLowerCase().includes(s) ||
+        (a.leader||'').toLowerCase().includes(s) ||
+        (a.governorate||'').toLowerCase().includes(s) ||
+        (a.area||'').toLowerCase().includes(s)
+      );
+    }
+    if (gov) acads = acads.filter(a => a.governorate === gov);
+    if (region) acads = acads.filter(a => a.region === region);
+    if (type) acads = acads.filter(a => a.type === type);
+    if (status) acads = acads.filter(a => a.status === status);
+
+    const el = document.getElementById('page-academies');
+    el.innerHTML = `
+      <div class="section-hdr">
+        <div class="section-title"><div class="section-title-line"></div>الأكاديميات <span style="font-size:13px;font-weight:600;color:var(--text-3);margin-right:6px;">(${acads.length})</span></div>
+        ${isAdmin ? `<button class="btn btn-primary btn-sm" onclick="App.openAddAcademy()">+ أكاديمية جديدة</button>` : ''}
+      </div>
+      <div class="filter-bar">
+        <div class="search-wrap" style="flex:1;min-width:150px;position:relative;">
+          <span class="search-icon" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--text-3);pointer-events:none;">⌕</span>
+          <input type="text" style="padding-right:36px;" placeholder="بحث بالاسم أو القائد أو المحافظة..." value="${U.san(search)}" oninput="App.setFilter('search',this.value)"/>
+        </div>
+        <select class="f-select" onchange="App.setFilter('gov',this.value)">
+          <option value="">كل المحافظات</option>
+          ${GOVERNORATES.map(g=>`<option value="${g}" ${gov===g?'selected':''}>${g}</option>`).join('')}
+        </select>
+        <select class="f-select" onchange="App.setFilter('status',this.value)">
+          <option value="">كل الحالات</option>
+          <option value="active" ${status==='active'?'selected':''}>نشطة</option>
+          <option value="upcoming" ${status==='upcoming'?'selected':''}>قادمة</option>
+          <option value="finished" ${status==='finished'?'selected':''}>منتهية</option>
+          <option value="paused" ${status==='paused'?'selected':''}>متوقفة</option>
+        </select>
+        <select class="f-select" onchange="App.setFilter('type',this.value)">
+          <option value="">كل الأنواع</option>
+          <option value="hybrid" ${type==='hybrid'?'selected':''}>هجين</option>
+          <option value="offline" ${type==='offline'?'selected':''}>حضوري</option>
+          <option value="online" ${type==='online'?'selected':''}>أونلاين</option>
+        </select>
+        ${(search||gov||status||type)?`<button class="btn btn-secondary btn-sm" onclick="App.clearFilters()">✕ مسح</button>`:''}
+      </div>
+      ${acads.length === 0 ? `<div class="empty"><div class="empty-icon">🔍</div><div class="empty-title">لا توجد نتائج</div><div class="empty-sub">جرب تغيير معايير البحث</div></div>` : `
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>الأكاديمية</th>
+              <th>القائد</th>
+              <th>المحافظة / المنطقة</th>
+              <th>المشاركون</th>
+              <th>النوع</th>
+              <th>الحالة</th>
+              <th>التقدم</th>
+              ${isAdmin ? '<th>إجراءات</th>' : ''}
+            </tr>
+          </thead>
+          <tbody>
+            ${acads.map(a=>{const p=U.getProgress(a.startDate,a.endDate);return`<tr>
+              <td style="white-space:normal;max-width:220px;"><div style="font-weight:700;color:var(--text-1);font-size:13px;line-height:1.4;">${U.san(a.name)}</div>${a.location?`<div style="font-size:11px;color:var(--text-3);margin-top:2px;">📍 ${U.san(a.location)}</div>`:''}
+              </td>
+              <td style="font-size:12px;">${U.san(a.leader||'—')}</td>
+              <td style="font-size:12px;"><div>${U.san(a.governorate||'—')}</div>${a.region?`<div style="font-size:10px;color:var(--text-3);">${U.san(a.region)}</div>`:''}
+              </td>
+              <td><span style="font-family:var(--font-mono);font-weight:700;font-size:13px;">${U.num(a.participants||0)}</span></td>
+              <td><span class="badge ${U.typeClass(a.type)}">${U.typeLabel(a.type)}</span></td>
+              <td><span class="badge ${U.statusClass(a.status)}">${U.statusLabel(a.status)}</span></td>
+              <td style="min-width:90px;"><div class="prog-bar"><div class="prog-fill" style="width:${p}%"></div></div><div style="font-size:10px;color:var(--text-3);margin-top:2px;">${p}%</div></td>
+              ${isAdmin?`<td onclick="event.stopPropagation()"><div style="display:flex;gap:6px;"><button class="btn btn-secondary btn-sm" onclick="App.openEditAcademy('${a.id}')">✏️</button><button class="btn btn-danger btn-sm" onclick="App.deleteAcademy('${a.id}')">🗑</button></div></td>`:''}
+            </tr>`;}).join('')}
+          </tbody>
+        </table>
+      </div>`}
+    `;
+  },
+
+  setFilter(key, val) {
+    this.filterState[key] = val;
+    this.renderAcademies();
+  },
+  clearFilters() {
+    this.filterState = { search:'', gov:'', region:'', type:'', status:'' };
+    this.renderAcademies();
+  },
+
+  // ─── ACADEMY FORM ──────────────────────────────────────────
+  acadFormHtml(a = null) {
+    const isEdit = !!a;
+    return `
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label req">اسم الأكاديمية</label>
+          <input type="text" id="f-name" placeholder="مثال: أكاديمية التأثير — القاهرة" value="${isEdit ? U.san(a.name) : ''}"/>
+          <div class="form-error">مطلوب</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label req">القائد</label>
+          <input type="text" id="f-leader" placeholder="مثال: م. محمد أحمد" value="${isEdit ? U.san(a.leader||'') : ''}"/>
+          <div class="form-error">مطلوب</div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label req">المحافظة</label>
+          <select id="f-gov">
+            <option value="">اختر المحافظة...</option>
+            ${GOVERNORATES.map(g=>`<option value="${g}" ${isEdit&&a.governorate===g?'selected':''}>${g}</option>`).join('')}
+          </select>
+          <div class="form-error">مطلوب</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">الحي / المنطقة</label>
+          <input type="text" id="f-area" placeholder="مثال: مدينة نصر، سيدي جابر..." value="${isEdit ? U.san(a.area||'') : ''}"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">الموقع التفصيلي</label>
+          <input type="text" id="f-loc" placeholder="مثال: مركز شباب، قاعة التدريب..." value="${isEdit ? U.san(a.location||'') : ''}"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">عدد المشاركين</label>
+          <input type="number" id="f-participants" min="0" placeholder="0" value="${isEdit ? (a.participants||'') : ''}"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">مدة الأكاديمية (أشهر)</label>
+          <input type="number" id="f-duration" min="1" placeholder="6" value="${isEdit ? (a.duration||'') : ''}"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">نوع الأكاديمية</label>
+          <select id="f-type">
+            <option value="hybrid" ${!isEdit||a.type==='hybrid'?'selected':''}>🔀 هجين</option>
+            <option value="offline" ${isEdit&&a.type==='offline'?'selected':''}>🏫 حضوري</option>
+            <option value="online" ${isEdit&&a.type==='online'?'selected':''}>💻 أونلاين</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">الحالة</label>
+          <select id="f-status">
+            <option value="upcoming" ${!isEdit||a.status==='upcoming'?'selected':''}>⏳ قادمة</option>
+            <option value="active" ${isEdit&&a.status==='active'?'selected':''}>✅ نشطة</option>
+            <option value="paused" ${isEdit&&a.status==='paused'?'selected':''}>⏸ متوقفة</option>
+            <option value="finished" ${isEdit&&a.status==='finished'?'selected':''}>🏁 منتهية</option>
+          </select>
+        </div>
+        <div class="form-group" style="display:flex;flex-direction:column;gap:8px;">
+          <div>
+            <label class="form-label">تاريخ البداية</label>
+            <input type="date" id="f-start" value="${isEdit ? (a.startDate||'') : ''}"/>
+          </div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">تاريخ النهاية</label>
+        <input type="date" id="f-end" value="${isEdit ? (a.endDate||'') : ''}"/>
+      </div>
+    `;
+  },
+
+  getFormData() {
+    return {
+      name: document.getElementById('f-name').value.trim(),
+      leader: document.getElementById('f-leader').value.trim(),
+      governorate: document.getElementById('f-gov').value,
+      region: GOV_REGION_MAP[document.getElementById('f-gov').value] || '',
+      area: document.getElementById('f-area').value.trim(),
+      location: document.getElementById('f-loc').value.trim(),
+      participants: parseInt(document.getElementById('f-participants').value) || 0,
+      duration: parseInt(document.getElementById('f-duration').value) || 0,
+      type: document.getElementById('f-type').value,
+      status: document.getElementById('f-status').value,
+      startDate: document.getElementById('f-start').value,
+      endDate: document.getElementById('f-end').value,
+    };
+  },
+
+  validateForm() {
+    let ok = true;
+    [['f-name','اسم الأكاديمية'],['f-leader','القائد'],['f-gov','المحافظة']].forEach(([id]) => {
+      const el = document.getElementById(id);
+      const g = el?.closest('.form-group');
+      if (!el?.value) { g?.classList.add('err'); ok = false; }
+      else g?.classList.remove('err');
+    });
+    return ok;
+  },
+
+  openAddAcademy() {
+    UI.openAcadModal('إضافة أكاديمية جديدة', this.acadFormHtml(), async () => {
+      if (!this.validateForm()) { UI.toast('أكمل الحقول المطلوبة', 'error'); return; }
+      UI.setSaveLoading(true);
+      try {
+        const data = this.getFormData();
+        await DB.createAcademy(data);
+        UI.closeAcadModal();
+        UI.toast('تمت إضافة الأكاديمية 🎉', 'success');
+        // Realtime listener will auto-refresh the page
+      } catch (err) {
+        console.error(err);
+        UI.toast('خطأ في حفظ البيانات', 'error');
+      } finally {
+        UI.setSaveLoading(false);
+      }
+    });
+  },
+
+  openEditAcademy(id) {
+    const a = DB.getAcademy(id); if (!a) return;
+    UI.openAcadModal('تعديل الأكاديمية', this.acadFormHtml(a), async () => {
+      if (!this.validateForm()) { UI.toast('أكمل الحقول المطلوبة', 'error'); return; }
+      UI.setSaveLoading(true);
+      try {
+        const data = this.getFormData();
+        await DB.updateAcademy(id, data);
+        UI.closeAcadModal();
+        UI.toast('تم تحديث الأكاديمية ✅', 'success');
+      } catch (err) {
+        console.error(err);
+        UI.toast('خطأ في التحديث', 'error');
+      } finally {
+        UI.setSaveLoading(false);
+      }
+    });
+  },
+
+  async deleteAcademy(id) {
+    const a = DB.getAcademy(id); if (!a) return;
+    const ok = await UI.confirm(`هل تريد حذف أكاديمية "${a.name}"؟`, 'حذف الأكاديمية');
+    if (!ok) return;
+    try {
+      await DB.deleteAcademy(id);
+      UI.toast('تم حذف الأكاديمية', 'success');
+    } catch (err) {
+      UI.toast('خطأ في الحذف', 'error');
+    }
+  },
+
+  // ─── ANALYTICS ─────────────────────────────────────────────
+  renderAnalytics() {
+    const el = document.getElementById('page-analytics');
+    el.innerHTML = `
+      <div class="section-hdr" style="margin-bottom:20px;">
+        <div class="section-title"><div class="section-title-line"></div>التحليلات الإقليمية</div>
+        <span style="font-size:11px;font-family:var(--font-mono);color:var(--text-3);">REGIONAL INTELLIGENCE SUITE</span>
+      </div>
+      <div class="charts-grid">
+        <div class="chart-card"><div class="card-header"><div class="card-title">📊 توزيع الحالات</div></div><div class="chart-wrap"><canvas id="ch-status"></canvas></div></div>
+        <div class="chart-card"><div class="card-header"><div class="card-title">🗺️ الأكاديميات حسب المحافظة</div></div><div class="chart-wrap"><canvas id="ch-gov"></canvas></div></div>
+        <div class="chart-card"><div class="card-header"><div class="card-title">🔀 أنواع الأكاديميات</div></div><div class="chart-wrap"><canvas id="ch-type"></canvas></div></div>
+        <div class="chart-card"><div class="card-header"><div class="card-title">🌐 التوزيع الإقليمي</div></div><div class="chart-wrap"><canvas id="ch-region"></canvas></div></div>
+      </div>
+      <div class="chart-card">
+        <div class="card-header"><div class="card-title">👥 المشاركون حسب الأكاديمية</div></div>
+        <div class="chart-wrap" style="height:250px;"><canvas id="ch-participants"></canvas></div>
+      </div>
+    `;
+    setTimeout(() => this.initCharts(), 80);
+  },
+
+  initCharts() {
+    Object.values(this.charts).forEach(c => c && c.destroy && c.destroy());
+    this.charts = {};
+    const acads = DB.getAcademies();
+    const pal = ['#3b7ff5','#00d4aa','#7c4dff','#f5a623','#f54b4b','#06c8ff','#a78bfa','#34d399'];
+    const def = { plugins:{legend:{labels:{color:'#8892b0',font:{size:11},padding:12}}}, responsive:true, maintainAspectRatio:false };
+    const gridOpts = {
+      x:{ticks:{color:'#4a5278',font:{size:10}},grid:{color:'rgba(255,255,255,0.03)'}},
+      y:{ticks:{color:'#4a5278'},grid:{color:'rgba(255,255,255,0.03)'},beginAtZero:true}
+    };
+
+    const sc = document.getElementById('ch-status');
+    if (sc) this.charts.status = new Chart(sc, {type:'doughnut',data:{
+      labels:['نشطة','قادمة','منتهية','متوقفة'],
+      datasets:[{data:[acads.filter(a=>a.status==='active').length,acads.filter(a=>a.status==='upcoming').length,acads.filter(a=>a.status==='finished').length,acads.filter(a=>a.status==='paused').length],backgroundColor:['#00d4aa','#3b7ff5','#4a5278','#f5a623'],borderWidth:0,hoverOffset:8}]
+    },options:{...def,cutout:'68%'}});
+
+    const gm={};acads.forEach(a=>{if(a.governorate)gm[a.governorate]=(gm[a.governorate]||0)+1;});
+    const gs=Object.entries(gm).sort((a,b)=>b[1]-a[1]).slice(0,8);
+    const gc=document.getElementById('ch-gov');
+    if(gc) this.charts.gov=new Chart(gc,{type:'bar',data:{labels:gs.map(g=>g[0]),datasets:[{label:'أكاديميات',data:gs.map(g=>g[1]),backgroundColor:pal[0]+'88',borderColor:pal[0],borderWidth:1,borderRadius:6}]},options:{...def,scales:gridOpts}});
+
+    const tc=document.getElementById('ch-type');
+    if(tc) this.charts.type=new Chart(tc,{type:'pie',data:{labels:['حضوري','أونلاين','هجين'],datasets:[{data:[acads.filter(a=>a.type==='offline').length,acads.filter(a=>a.type==='online').length,acads.filter(a=>a.type==='hybrid').length],backgroundColor:['#f5a62388','#06c8ff88','#7c4dff88'],borderColor:['#f5a623','#06c8ff','#7c4dff'],borderWidth:1}]},options:{...def}});
+
+    const rm={};acads.forEach(a=>{if(a.region)rm[a.region]=(rm[a.region]||0)+1;});
+    const rs=Object.entries(rm).sort((a,b)=>b[1]-a[1]);
+    const rc=document.getElementById('ch-region');
+    if(rc) this.charts.region=new Chart(rc,{type:'bar',data:{labels:rs.map(r=>r[0]),datasets:[{label:'أكاديميات',data:rs.map(r=>r[1]),backgroundColor:rs.map((_,i)=>pal[i%pal.length]+'88'),borderColor:rs.map((_,i)=>pal[i%pal.length]),borderWidth:1,borderRadius:6}]},options:{...def,scales:gridOpts,indexAxis:'y'}});
+
+    const pc=document.getElementById('ch-participants');
+    if(pc){const sorted=acads.filter(a=>a.participants).sort((a,b)=>b.participants-a.participants).slice(0,8);this.charts.participants=new Chart(pc,{type:'bar',data:{labels:sorted.map(a=>a.name.replace('أكاديمية التأثير — ','')),datasets:[{label:'المشاركون',data:sorted.map(a=>a.participants||0),backgroundColor:sorted.map((_,i)=>pal[i%pal.length]+'77'),borderColor:sorted.map((_,i)=>pal[i%pal.length]),borderWidth:1,borderRadius:8}]},options:{...def,scales:gridOpts}});}
+  },
+
+  // ─── MAP ───────────────────────────────────────────────────
+  renderMap() {
+    const acads = DB.getAcademies();
+    const gm = {};
+    acads.forEach(a => { if (a.governorate) gm[a.governorate] = (gm[a.governorate] || 0) + 1; });
+    const maxCount = Math.max(...Object.values(gm), 1);
+    const el = document.getElementById('page-map');
+    el.innerHTML = `
+      <div class="section-hdr" style="margin-bottom:18px;">
+        <div class="section-title"><div class="section-title-line"></div>الخريطة الإقليمية لمصر</div>
+        <span style="font-size:11px;font-family:var(--font-mono);color:var(--text-3);">EGYPT REGIONAL DISTRIBUTION</span>
+      </div>
+      <div class="map-container">
+        <div class="card-header">
+          <div><div class="card-title">🗺️ توزيع الأكاديميات حسب المحافظات</div><div class="card-sub">انقر على المحافظة لعرض أكاديمياتها</div></div>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text-3);"><div style="width:8px;height:8px;border-radius:50%;background:var(--green);"></div>نشطة</div>
+            <div style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text-3);"><div style="width:8px;height:8px;border-radius:50%;background:var(--accent);"></div>قادمة</div>
+          </div>
+        </div>
+        <div class="egypt-map-wrap">
+          <div class="map-regions-grid" id="map-grid">
+            ${GOVERNORATES.map(gov => {
+              const count = gm[gov] || 0;
+              const govAcads = acads.filter(a => a.governorate === gov);
+              const hasActive = govAcads.some(a => a.status === 'active');
+              const isHot = count >= 2;
+              const intensity = Math.round(count / maxCount * 100);
+              return `<div class="map-region-cell ${count>0?'has-academy':''} ${isHot?'hot':''}" style="opacity:${count?'1':'0.35'};" onclick="App.showGovDetail('${gov}')">
+                ${hasActive ? '<div class="gov-dot map-pulse"></div>' : ''}
+                <div class="gov-name">${gov}</div>
+                <div class="gov-count" style="color:${count>=2?'var(--green)':count===1?'var(--accent)':'var(--text-4)'};">${count}</div>
+                ${count>0?`<div style="width:100%;height:3px;background:var(--bg-deep);border-radius:99px;margin-top:5px;overflow:hidden;"><div style="width:${intensity}%;height:100%;border-radius:99px;background:${isHot?'var(--green)':'var(--accent)'};"></div></div>`:''}
+              </div>`;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+      <div class="card" id="gov-detail-panel" style="display:none;margin-bottom:20px;"></div>
+      <div class="grid-2col">
+        <div class="card">
+          <div class="card-header"><div class="card-title">📍 ترتيب المحافظات</div></div>
+          ${this.govRankingList(gm)}
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">🌐 توزيع المناطق</div></div>
+          ${this.regionSummary(acads)}
+        </div>
+      </div>
+    `;
+  },
+
+  showGovDetail(gov) {
+    document.querySelectorAll('.map-region-cell').forEach(c => c.classList.remove('selected'));
+    const acads = DB.getAcademies().filter(a => a.governorate === gov);
+    const panel = document.getElementById('gov-detail-panel');
+    if (!panel) return;
+    if (!acads.length) { panel.style.display = 'none'; return; }
+    panel.style.display = 'block';
+    panel.innerHTML = `
+      <div class="card-header">
+        <div><div class="card-title">📍 أكاديميات ${gov}</div><div class="card-sub">${acads.length} أكاديمية في هذه المحافظة</div></div>
+        <button class="btn btn-secondary btn-sm" onclick="document.getElementById('gov-detail-panel').style.display='none'">✕</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        ${acads.map(a=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:12px;background:var(--bg-deep);border-radius:var(--r);border:1px solid var(--border3);flex-wrap:wrap;gap:8px;">
+          <div><div style="font-size:13px;font-weight:700;color:var(--text-1);margin-bottom:3px;">${U.san(a.name)}</div><div style="font-size:11px;color:var(--text-3);">👤 ${U.san(a.leader||'—')} · 👥 ${U.num(a.participants||0)} مشارك</div></div>
+          <span class="badge ${U.statusClass(a.status)}">${U.statusLabel(a.status)}</span>
+        </div>`).join('')}
+      </div>
+    `;
+    panel.scrollIntoView({ behavior:'smooth', block:'nearest' });
+  },
+
+  govRankingList(gm) {
+    const sorted = Object.entries(gm).sort((a,b)=>b[1]-a[1]).slice(0,8);
+    const max = sorted[0]?.[1] || 1;
+    const colors = ['var(--accent)','var(--green)','var(--accent2)','var(--accent4)','#06c8ff','var(--text-2)','var(--text-2)','var(--text-2)'];
+    if (!sorted.length) return `<div class="empty-title" style="padding:16px;color:var(--text-3);">لا بيانات</div>`;
+    return `<div style="display:flex;flex-direction:column;gap:10px;">${sorted.map(([g,n],i)=>`
+      <div style="display:flex;align-items:center;gap:10px;font-size:12px;">
+        <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-3);min-width:20px;">#${i+1}</span>
+        <span style="flex:1;color:var(--text-2);">${g}</span>
+        <div style="width:80px;height:5px;background:var(--bg-deep);border-radius:99px;overflow:hidden;"><div style="width:${Math.round(n/max*100)}%;height:100%;border-radius:99px;background:${colors[i]};"></div></div>
+        <span style="font-family:var(--font-mono);font-weight:700;color:${colors[i]};min-width:18px;">${n}</span>
+      </div>`).join('')}</div>`;
+  },
+
+  regionSummary(acads) {
+    const rm = {};
+    acads.forEach(a => { if (a.region) rm[a.region] = (rm[a.region] || 0) + 1; });
+    const sorted = Object.entries(rm).sort((a,b)=>b[1]-a[1]);
+    if (!sorted.length) return `<div class="empty-title" style="padding:16px;color:var(--text-3);">لا بيانات</div>`;
+    const colors = ['var(--accent)','var(--green)','var(--accent2)','var(--accent4)','#06c8ff','var(--text-2)'];
+    return `<div style="display:flex;flex-direction:column;gap:10px;">${sorted.map(([r,n],i)=>`
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--bg-deep);border-radius:var(--r-sm);border:1px solid var(--border3);">
+        <div style="display:flex;align-items:center;gap:8px;"><div style="width:8px;height:8px;border-radius:50%;background:${colors[i]};flex-shrink:0;"></div><span style="font-size:12px;color:var(--text-2);">${r}</span></div>
+        <span style="font-family:var(--font-mono);font-weight:700;font-size:13px;color:${colors[i]};">${n}</span>
+      </div>`).join('')}</div>`;
+  },
+
+  // ─── REPORT ─────────────────────────────────────────────────
+  renderReport() {
+    const acads = DB.getAcademies();
+    const active = acads.filter(a=>a.status==='active');
+    const finished = acads.filter(a=>a.status==='finished');
+    const upcoming = acads.filter(a=>a.status==='upcoming');
+    const totalP = acads.reduce((s,a)=>s+(parseInt(a.participants)||0),0);
+    const leaders = [...new Set(acads.map(a=>a.leader).filter(Boolean))];
+    const govs = [...new Set(acads.map(a=>a.governorate).filter(Boolean))];
+    const now = new Date();
+    const reportId = U.formatReportId();
+    const el = document.getElementById('page-report');
+    el.innerHTML = `
+      <div class="section-hdr" style="margin-bottom:20px;">
+        <div class="section-title"><div class="section-title-line"></div>توليد التقرير التنفيذي</div>
+        <button class="btn btn-pdf btn-lg" onclick="App.printReport()">🖨️ طباعة / حفظ PDF</button>
+      </div>
+      <div style="margin-bottom:20px;background:var(--bg-card);border:1px solid var(--border3);border-radius:var(--r-lg);padding:16px;display:flex;align-items:center;gap:12px;">
+        <div style="font-size:22px;">💡</div>
+        <div>
+          <div style="font-size:13px;font-weight:700;margin-bottom:2px;">كيفية توليد PDF</div>
+          <div style="font-size:12px;color:var(--text-3);">اضغط "طباعة / حفظ PDF" ثم اختر "Save as PDF". تأكد من تفعيل "Background graphics" للحصول على التصميم الكامل.</div>
+        </div>
+      </div>
+      <div class="pdf-preview" id="pdf-content">
+        <div class="pdf-cover">
+          <div class="pdf-cover-content">
+            <div class="pdf-logo-row">
+              <div class="pdf-logo-badge">IR</div>
+              <div>
+                <div style="font-size:11px;color:rgba(255,255,255,0.4);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:2px;">Impact Region</div>
+                <div style="font-size:13px;color:rgba(255,255,255,0.7);font-weight:700;">Regional Operations Platform</div>
+              </div>
+            </div>
+            <div class="pdf-cover-title">Impact Academy<br/>Regional Report</div>
+            <div class="pdf-cover-sub">تقرير العمليات الإقليمية — مصر</div>
+            <div class="pdf-cover-meta">
+              <div class="pdf-meta-item"><div class="pdf-meta-label">تاريخ التوليد</div><div class="pdf-meta-value">${now.toLocaleDateString('ar-EG',{year:'numeric',month:'long',day:'numeric'})}</div></div>
+              <div class="pdf-meta-item"><div class="pdf-meta-label">رقم التقرير</div><div class="pdf-meta-value" style="font-family:'Space Mono','Cairo',sans-serif;font-size:12px;">${reportId}</div></div>
+              <div class="pdf-meta-item"><div class="pdf-meta-label">النطاق الجغرافي</div><div class="pdf-meta-value">جمهورية مصر العربية</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="pdf-body">
+          <div class="pdf-section-title">📋 الملخص التنفيذي</div>
+          <div class="pdf-exec-grid">
+            <div class="pdf-stat-box"><div class="pdf-stat-num">${acads.length}</div><div class="pdf-stat-lbl">إجمالي الأكاديميات</div></div>
+            <div class="pdf-stat-box"><div class="pdf-stat-num">${totalP.toLocaleString('ar-EG')}</div><div class="pdf-stat-lbl">إجمالي المشاركين</div></div>
+            <div class="pdf-stat-box"><div class="pdf-stat-num">${leaders.length}</div><div class="pdf-stat-lbl">عدد القادة</div></div>
+            <div class="pdf-stat-box" style="background:linear-gradient(135deg,#e8fff5,#d0f7ea);border-color:rgba(0,212,170,0.2);"><div class="pdf-stat-num" style="color:#00a882;">${active.length}</div><div class="pdf-stat-lbl">أكاديميات نشطة</div></div>
+            <div class="pdf-stat-box"><div class="pdf-stat-num">${finished.length}</div><div class="pdf-stat-lbl">أكاديميات منتهية</div></div>
+            <div class="pdf-stat-box"><div class="pdf-stat-num">${govs.length}</div><div class="pdf-stat-lbl">المحافظات المغطاة</div></div>
+          </div>
+          <div class="pdf-badge-row">
+            <div class="pdf-badge pdf-b-active">● نشطة: ${active.length}</div>
+            <div class="pdf-badge pdf-b-finished">● منتهية: ${finished.length}</div>
+            <div class="pdf-badge pdf-b-upcoming">● قادمة: ${upcoming.length}</div>
+          </div>
+          <div class="pdf-section-title" style="margin-top:24px;">🌍 التوزيع الإقليمي</div>
+          ${(()=>{const rm={};acads.forEach(a=>{if(a.region)rm[a.region]=(rm[a.region]||0)+1;});const sorted=Object.entries(rm).sort((a,b)=>b[1]-a[1]);return`<table class="pdf-table" style="margin-bottom:24px;"><thead><tr><th>المنطقة</th><th>عدد الأكاديميات</th><th>نسبة التغطية</th></tr></thead><tbody>${sorted.map(([r,n])=>`<tr><td>${r}</td><td style="font-weight:700;color:#3b7ff5;">${n}</td><td>${Math.round(n/acads.length*100)}%</td></tr>`).join('')}</tbody></table>`;})()}
+          <div class="pdf-section-title">🏛️ جدول الأكاديميات الكامل</div>
+          <table class="pdf-table">
+            <thead><tr><th>#</th><th>الأكاديمية</th><th>القائد</th><th>المحافظة</th><th>المنطقة</th><th>المدة</th><th>المشاركون</th><th>النوع</th><th>الحالة</th></tr></thead>
+            <tbody>${acads.map((a,i)=>{const sc={active:'#00a882',upcoming:'#d4890a',finished:'#6b7280',paused:'#8b5cf6'};const tl={offline:'حضوري',online:'أونلاين',hybrid:'هجين'};return`<tr><td style="color:#999;">${String(i+1).padStart(2,'0')}</td><td style="font-weight:700;color:#111;">${a.name}</td><td>${a.leader||'—'}</td><td>${a.governorate||'—'}</td><td style="color:#666;">${a.region||'—'}</td><td>${a.duration?a.duration+' أشهر':'—'}</td><td style="font-weight:700;color:#3b7ff5;">${(a.participants||0).toLocaleString('ar-EG')}</td><td>${tl[a.type]||a.type}</td><td style="font-weight:700;color:${sc[a.status]||'#666'};">${{active:'نشطة',upcoming:'قادمة',finished:'منتهية',paused:'متوقفة'}[a.status]||a.status}</td></tr>`;}).join('')}</tbody>
+          </table>
+          <div class="pdf-section-title" style="margin-top:24px;">💡 نقاط استخباراتية</div>
+          <div style="background:#f8f9ff;border-radius:12px;padding:18px;border:1px solid rgba(59,127,245,0.1);">
+            <ul style="list-style:none;display:flex;flex-direction:column;gap:9px;">
+              ${(()=>{const activeRate=acads.length?Math.round(active.length/acads.length*100):0;const avgP=acads.length?Math.round(totalP/acads.length):0;const gmap={};acads.forEach(a=>{if(a.governorate)gmap[a.governorate]=(gmap[a.governorate]||0)+1;});const topGov=Object.entries(gmap).sort((a,b)=>b[1]-a[1])[0];return[`نسبة الأكاديميات النشطة: <strong>${activeRate}%</strong> من الإجمالي`,`متوسط المشاركين لكل أكاديمية: <strong>${avgP.toLocaleString('ar-EG')}</strong> مشارك`,`أعلى محافظة: <strong>${topGov?topGov[0]:'—'}</strong> بـ <strong>${topGov?topGov[1]:0}</strong> أكاديمية`,`التغطية الجغرافية: <strong>${govs.length}</strong> محافظة من أصل 27`].map(t=>`<li style="font-size:13px;color:#333;display:flex;align-items:flex-start;gap:8px;"><span style="color:#3b7ff5;font-weight:700;flex-shrink:0;">→</span>${t}</li>`).join('');})()}
+            </ul>
+          </div>
+        </div>
+        <div class="pdf-footer-strip">
+          <span>IMPACT REGION — Regional Operations Platform</span>
+          <span style="font-family:'Space Mono','Cairo',sans-serif;font-size:10px;">${reportId}</span>
+          <span>${now.toLocaleDateString('ar-EG')}</span>
+        </div>
+      </div>
+    `;
+  },
+
+  printReport() {
+    const style = `<style>
+      @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Space+Mono:wght@400;700&display=swap');
+      *{box-sizing:border-box;margin:0;padding:0;}body{font-family:'Cairo',sans-serif;direction:rtl;background:#fff;}
+      .pdf-preview{background:#fff;color:#000;font-family:'Cairo',sans-serif;}
+      .pdf-cover{background:linear-gradient(135deg,#0a0f2e 0%,#1a2060 40%,#0d1340 70%,#060a1e 100%);padding:52px 44px;color:#fff;position:relative;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+      .pdf-cover::before{content:'';position:absolute;top:-40%;right:-20%;width:500px;height:500px;border-radius:50%;background:radial-gradient(circle,rgba(59,127,245,0.2) 0%,transparent 70%);}
+      .pdf-cover-content{position:relative;z-index:1;}
+      .pdf-logo-row{display:flex;align-items:center;gap:16px;margin-bottom:40px;}
+      .pdf-logo-badge{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,#3b7ff5,#7c4dff);display:flex;align-items:center;justify-content:center;font-family:'Space Mono','Cairo',sans-serif;font-size:14px;font-weight:700;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+      .pdf-logo-text{font-size:12px;color:rgba(255,255,255,0.5);letter-spacing:0.1em;text-transform:uppercase;}
+      .pdf-cover-title{font-size:38px;font-weight:900;line-height:1.15;margin-bottom:10px;}
+      .pdf-cover-sub{font-size:15px;color:rgba(255,255,255,0.6);margin-bottom:32px;}
+      .pdf-cover-meta{display:flex;gap:20px;flex-wrap:wrap;}
+      .pdf-meta-item{display:flex;flex-direction:column;gap:3px;}
+      .pdf-meta-label{font-size:9px;color:rgba(255,255,255,0.4);letter-spacing:0.08em;text-transform:uppercase;}
+      .pdf-meta-value{font-size:13px;font-weight:700;color:#fff;}
+      .pdf-body{padding:36px 44px;background:#fff;}
+      .pdf-section-title{font-size:17px;font-weight:900;color:#0a0f2e;border-bottom:3px solid #3b7ff5;padding-bottom:9px;margin-bottom:18px;display:flex;align-items:center;gap:10px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+      .pdf-exec-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:26px;}
+      .pdf-stat-box{background:linear-gradient(135deg,#f0f4ff,#e8f0ff);border-radius:11px;padding:16px;text-align:center;border:1px solid rgba(59,127,245,0.15);-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+      .pdf-stat-num{font-size:28px;font-weight:900;color:#3b7ff5;font-family:'Space Mono','Cairo',sans-serif;}
+      .pdf-stat-lbl{font-size:11px;color:#666;margin-top:4px;font-weight:600;}
+      .pdf-table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:28px;}
+      .pdf-table th{background:linear-gradient(135deg,#0a0f2e,#1a2060);color:#fff;padding:10px 13px;text-align:right;font-size:9px;letter-spacing:0.06em;text-transform:uppercase;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+      .pdf-table td{padding:9px 13px;border-bottom:1px solid #eee;color:#333;}
+      .pdf-table tr:nth-child(even) td{background:#f8f9ff;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+      .pdf-footer-strip{background:linear-gradient(135deg,#0a0f2e,#1a2060);padding:18px 44px;color:rgba(255,255,255,0.4);font-size:11px;display:flex;justify-content:space-between;align-items:center;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+      .pdf-badge-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;}
+      .pdf-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:700;}
+      .pdf-b-active{background:rgba(0,212,170,0.1);color:#00a882;border:1px solid rgba(0,212,170,0.2);-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+      .pdf-b-finished{background:rgba(59,127,245,0.1);color:#3b7ff5;border:1px solid rgba(59,127,245,0.2);-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+      .pdf-b-upcoming{background:rgba(245,166,35,0.1);color:#d4890a;border:1px solid rgba(245,166,35,0.2);-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+      @page{margin:0;size:A4;}
+      @media print{body{margin:0;}*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}}
+    </style>`;
+    const content = document.getElementById('pdf-content').innerHTML;
+    const win = window.open('','_blank');
+    win.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"/><title>Impact Region Report</title>${style}</head><body><div class="pdf-preview">${content}</div></body></html>`);
+    win.document.close();
+    setTimeout(() => win.print(), 900);
+  },
+
+  // ─── SETTINGS ──────────────────────────────────────────────
+  renderSettings() {
+    const settings = DB.getSettings();
+    const acads = DB.getAcademies();
+    const el = document.getElementById('page-settings');
+    el.innerHTML = `
+      <div class="section-hdr" style="margin-bottom:20px;">
+        <div class="section-title"><div class="section-title-line"></div>إعدادات النظام</div>
+      </div>
+      <div class="grid-2col settings-grid">
+        <div>
+          <div class="card" style="margin-bottom:18px;">
+            <div class="card-title" style="margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border3);">⚙️ التفضيلات</div>
+            <div class="toggle-wrap"><div class="toggle-info"><h4>الإشعارات</h4><p>تفعيل إشعارات النظام</p></div><label class="toggle"><input type="checkbox" ${settings.notifications?'checked':''} onchange="App.saveSetting('notifications',this.checked)"/><span class="tslider"></span></label></div>
+            <div class="toggle-wrap"><div class="toggle-info"><h4>الوضع الليلي</h4><p>دائماً مفعّل في هذه المنصة</p></div><label class="toggle"><input type="checkbox" checked disabled/><span class="tslider"></span></label></div>
+          </div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border3);">🔥 Firebase</div>
+            <div class="toggle-wrap">
+              <div class="toggle-info"><h4>حالة الاتصال</h4><p>متصل بـ Firestore</p></div>
+              <span class="badge b-active">🟢 متصل</span>
+            </div>
+            <div class="toggle-wrap">
+              <div class="toggle-info"><h4>المزامنة الفورية</h4><p>التحديثات تنعكس على كل الأجهزة</p></div>
+              <span class="badge b-active">✓ مفعّلة</span>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:18px;">
+            <div class="card-title" style="margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border3);">🗄️ إدارة البيانات</div>
+            <div class="toggle-wrap">
+              <div class="toggle-info"><h4>تصدير البيانات</h4><p>تحميل جميع البيانات بصيغة JSON</p></div>
+              <button class="btn btn-secondary btn-sm" onclick="App.exportData()">📥 تصدير</button>
+            </div>
+            <div class="toggle-wrap">
+              <div class="toggle-info"><h4>حذف جميع البيانات</h4><p style="color:var(--red);">⚠️ هذا الإجراء لا يمكن التراجع عنه</p></div>
+              <button class="btn btn-danger btn-sm" onclick="App.clearData()">🗑 حذف</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border3);">📊 إحصاءات النظام</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+              ${[['🏛️','الأكاديميات',acads.length,'var(--accent)'],['✅','النشطة',acads.filter(a=>a.status==='active').length,'var(--green)'],['👥','المشاركون',acads.reduce((s,a)=>s+(parseInt(a.participants)||0),0),'var(--accent2)'],['🗺️','المحافظات',[...new Set(acads.map(a=>a.governorate).filter(Boolean))].length,'var(--accent4)']].map(([ic,lb,vl,cl])=>`<div style="background:var(--bg-deep);border:1px solid var(--border3);border-radius:var(--r);padding:14px;text-align:center;"><div style="font-size:20px;margin-bottom:5px;">${ic}</div><div style="font-size:20px;font-weight:900;font-family:var(--font-mono);color:${cl};margin-bottom:3px;">${vl.toLocaleString('ar-EG')}</div><div style="font-size:10px;color:var(--text-3);">${lb}</div></div>`).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  },
+
+  async saveSetting(k, v) {
+    const s = { ...DB.getSettings(), [k]: v };
+    try {
+      await DB.saveSettings(s);
+      UI.toast('تم الحفظ', 'success', 1500);
+    } catch { UI.toast('خطأ في الحفظ', 'error'); }
+  },
+
+  exportData() {
+    const data = { academies: DB.getAcademies(), exportedAt: new Date().toISOString(), platform:'Impact Region v3.0 Firebase' };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `impact-region-export-${new Date().toISOString().split('T')[0]}.json`;
+    a.click(); URL.revokeObjectURL(url);
+    UI.toast('تم تصدير البيانات', 'success');
+  },
+
+  async clearData() {
+    const ok = await UI.confirm('سيتم حذف جميع البيانات من Firebase بشكل نهائي. هل أنت متأكد؟', '⚠️ حذف كامل البيانات');
+    if (!ok) return;
+    try {
+      const snap = await getDocs(collection(db, ACADEMIES_COL));
+      const batch = writeBatch(db);
+      snap.docs.forEach(d => batch.delete(d.ref));
+      await batch.commit();
+      sessionStorage.removeItem(SEED_KEY);
+      UI.toast('تم حذف جميع البيانات', 'warning');
+    } catch (err) {
+      console.error(err);
+      UI.toast('خطأ في حذف البيانات', 'error');
+    }
+  }
+};
+
+// Expose globally for onclick handlers
+window.App = App;
+window.UI = UI;
+
+/* ═══════════════════════════════════════════════════════
+   BOOT — Firebase-first initialization
+   ═══════════════════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', async () => {
+  // Wire modal close handlers
+  document.getElementById('confirm-modal').addEventListener('click', e => {
+    if (e.target === e.currentTarget) UI.closeConfirm(false);
+  });
+  document.getElementById('academy-modal').addEventListener('click', e => {
+    if (e.target === e.currentTarget) UI.closeAcadModal();
+  });
+
+  // Initialize Firebase and seed if needed
+  try {
+    await DB.seedIfEmpty();
+  } catch (err) {
+    console.warn('Seed error (likely offline):', err);
+  }
+
+  // Show auth screen
+  document.getElementById('fb-loading').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'flex';
+  Auth.selectMode('viewer');
+});
+</script>
+</body>
+</html>
